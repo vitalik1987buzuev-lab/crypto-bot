@@ -7,14 +7,13 @@ from datetime import datetime
 
 warnings.filterwarnings('ignore')
 
-# --- НАСТРОЙКИ ИЗ СЕКРЕТОВ GITHUB ---
+# --- НАСТРОЙКИ ---
 CMC_API_KEY = os.environ.get("CMC_API_KEY")
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
 
 headers = {"X-CMC_PRO_API_KEY": CMC_API_KEY}
 
-# Монеты, которые нам не нужны (стейблкоины)
 BLACKLIST = ["USDT", "USDC", "DAI", "BUSD", "TUSD", "USDD", "FDUSD", "USDE", "PYUSD", "RLUSD", "USD1", "USDS", "USDG", "EURC", "XAUT", "WBTC", "WETH"]
 
 def get_top_candidates():
@@ -44,14 +43,12 @@ def analyze_technical(symbol):
         hist = ticker.history(period="3mo")
         if len(hist) < 50: return None 
 
-        # Считаем RSI
         delta = hist['Close'].diff()
         gain = (delta.where(delta > 0, 0)).rolling(window=14).mean()
         loss = (-delta.where(delta < 0, 0)).rolling(window=14).mean()
         rsi = 100 - (100 / (1 + (gain / loss)))
         current_rsi = rsi.iloc[-1]
 
-        # Считаем Тренд (SMA 50)
         sma_50 = hist['Close'].rolling(window=50).mean().iloc[-1]
         current_price = hist['Close'].iloc[-1]
         trend = "📈 Вверх" if current_price > sma_50 else "📉 Вниз"
@@ -78,14 +75,17 @@ def send_telegram_message(text):
 
 # --- ОСНОВНАЯ ПРОГРАММА ---
 
+# 1. ТЕСТ СВЯЗИ (отправится в любом случае)
+send_telegram_message("🔄 Бот запущен. Начинаю анализ рынка...")
+
+# 2. СБОР ДАННЫХ И АНАЛИЗ
 df_market = get_top_candidates()
 buy_list = []
 sell_list = []
 
 if not df_market.empty:
-    print(f"✅ Загружено {len(df_market)} монет. Сканируем рынок...")
+    print(f"✅ Загружено {len(df_market)} монет. Сканируем...")
     
-    # Проверяем 40 самых крупных монет
     for index, row in df_market.head(40).iterrows():
         symbol = row['symbol']
         tech = analyze_technical(symbol)
@@ -95,48 +95,39 @@ if not df_market.empty:
             trend = tech['trend']
             price = tech['current_price']
             
-            # --- ЛОГИКА ПОКУПКИ ---
-            # Тренд вверх, RSI не перекуплен (меньше 60)
+            # Логика покупки
             if "Вверх" in trend and rsi_val < 60:
-                # Рассчитываем цели
-                target_sell = round(price * 1.05, 4) # Тейк-профит +5%
-                stop_loss = round(price * 0.97, 4)   # Стоп-лосс -3%
-                
-                buy_list.append({
-                    "symbol": symbol, "price": price, "rsi": round(rsi_val, 1),
-                    "target": target_sell, "stop": stop_loss
-                })
+                target = round(price * 1.05, 4) # Цель +5%
+                stop = round(price * 0.97, 4)   # Стоп -3%
+                buy_list.append({"symbol": symbol, "price": price, "rsi": round(rsi_val, 1), "target": target, "stop": stop})
             
-            # --- ЛОГИКА ПРОДАЖИ ---
-            # Тренд вниз ИЛИ RSI перекуплен (больше 70)
+            # Логика продажи
             elif "Вниз" in trend or rsi_val > 70:
-                sell_list.append({
-                    "symbol": symbol, "rsi": round(rsi_val, 1), "trend": trend
-                })
+                sell_list.append({"symbol": symbol, "rsi": round(rsi_val, 1), "trend": trend})
 
-    # --- ФОРМИРУЕМ СООБЩЕНИЕ ДЛЯ TELEGRAM ---
+    # 3. ФОРМИРОВАНИЕ ОТЧЕТА
     message = f"📊 <b>Анализ рынка {datetime.now().strftime('%d.%m %H:%M')}</b>\n\n"
 
     if buy_list:
-        message += "🟢 <b>РЕКОМЕНДУЕТСЯ КУПИТЬ (Тренд вверх):</b>\n"
-        for coin in buy_list[:5]: # Берем топ-5 для покупки
+        message += "🟢 <b>РЕКОМЕНДУЕТСЯ КУПИТЬ:</b>\n"
+        for coin in buy_list[:5]:
             message += f"<b>{coin['symbol']}</b> | Цена: ${coin['price']}\n"
             message += f"   🎯 Цель (Продать): ${coin['target']}\n"
-            message += f"   🛑 Стоп-лосс (Выход): ${coin['stop']}\n"
+            message += f"   🛑 Стоп-лосс: ${coin['stop']}\n"
             message += f"   RSI: {coin['rsi']}\n\n"
     else:
         message += "⚪ <b>Покупать пока нечего.</b> Все монеты в нисходящем тренде или перегреты.\n\n"
 
     if sell_list:
-        message += "🔴 <b>ЛУЧШЕ ПРОДАВАТЬ / НЕ ПОКУПАТЬ:</b>\n"
-        for coin in sell_list[:5]: # Берем топ-5 на продажу
+        message += "🔴 <b>ЛУЧШЕ ПРОДАВАТЬ:</b>\n"
+        for coin in sell_list[:5]:
             message += f"<b>{coin['symbol']}</b> | RSI: {coin['rsi']} ({coin['trend']})\n"
         message += "\n"
 
-    message += "⚠️ <i>Не является финансовой рекомендацией. Используйте стоп-лоссы!</i>"
+    message += "⚠️ <i>Не является финансовой рекомендацией.</i>"
 
     print("Отправка отчета в Telegram...")
     send_telegram_message(message)
     
 else:
-    print("❌ Не удалось получить данные.")
+    send_telegram_message("❌ Ошибка: не удалось получить данные с CoinMarketCap. Проверьте API-ключ.")
