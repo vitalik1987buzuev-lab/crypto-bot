@@ -2,20 +2,16 @@ import requests
 import pandas as pd
 import yfinance as yf
 import warnings
-import smtplib
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
+import os
 from datetime import datetime
 
 warnings.filterwarnings('ignore')
 
-# --- НАСТРОЙКИ ПОЧТЫ (MAIL.RU) ---
-SENDER_EMAIL = "122_123_124@mail.ru"
-APP_PASSWORD = "IceQVFzj9zLNtPaFjreb" 
-RECEIVER_EMAIL = "122_123_124@mail.ru"
-# ---------------------------------
+# Данные берутся из секретов GitHub
+CMC_API_KEY = os.environ.get("CMC_API_KEY")
+TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
+TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
 
-CMC_API_KEY = "465ceefb14fa46c7a18ff4335a1a8cf2"
 headers = {"X-CMC_PRO_API_KEY": CMC_API_KEY}
 
 BLACKLIST = ["USDT", "USDC", "DAI", "BUSD", "TUSD", "USDD", "FDUSD", "USDE", "PYUSD", "RLUSD", "USD1", "USDS", "USDG", "EURC", "XAUT", "WBTC", "WETH"]
@@ -61,52 +57,30 @@ def analyze_technical(symbol):
     except Exception:
         return None
 
-def send_email_report(df_results):
+def send_telegram_message(text):
     try:
-        msg = MIMEMultipart()
-        msg['From'] = SENDER_EMAIL
-        msg['To'] = RECEIVER_EMAIL
-        msg['Subject'] = f"🤖 Отчет по криптовалютам от {datetime.now().strftime('%d.%m %H:%M')}"
-
-        html_table = df_results.to_html(index=False, classes='table table-striped', border=1)
-        
-        html_body = f"""
-        <html>
-          <head>
-            <style>
-              body {{ font-family: Arial, sans-serif; }}
-              table {{ border-collapse: collapse; width: 100%; }}
-              th {{ background-color: #f2f2f2; padding: 8px; text-align: left; }}
-              td {{ padding: 8px; border-bottom: 1px solid #ddd; }}
-            </style>
-          </head>
-          <body>
-            <h2>🎯 Результаты сканирования рынка</h2>
-            {html_table}
-            <p style="color: gray; font-size: 12px;">Это автоматическое сообщение.</p>
-          </body>
-        </html>
-        """
-        msg.attach(MIMEText(html_body, 'html'))
-
-        # Настройки для Mail.ru
-        server = smtplib.SMTP('smtp.mail.ru', 587)
-        server.starttls()
-        server.login(SENDER_EMAIL, APP_PASSWORD)
-        server.send_message(msg)
-        server.quit()
-        print("✅ Письмо успешно отправлено на", RECEIVER_EMAIL)
+        url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
+        payload = {
+            "chat_id": TELEGRAM_CHAT_ID,
+            "text": text,
+            "parse_mode": "HTML"
+        }
+        response = requests.post(url, json=payload)
+        if response.status_code == 200:
+            print("✅ Сообщение в Telegram отправлено!")
+        else:
+            print(f"❌ Ошибка Telegram: {response.text}")
     except Exception as e:
-        print(f"❌ Ошибка отправки почты: {e}")
+        print(f"❌ Ошибка отправки: {e}")
 
 # --- ОСНОВНАЯ ПРОГРАММА ---
 df_market = get_top_candidates()
+good_buys = []
 
 if not df_market.empty:
     print(f"✅ Загружено {len(df_market)} монет. Анализ...")
-    results = []
     
-    for index, row in df_market.head(25).iterrows():
+    for index, row in df_market.head(30).iterrows():
         symbol = row['symbol']
         tech = analyze_technical(symbol)
         
@@ -114,25 +88,25 @@ if not df_market.empty:
             rsi_val = tech['rsi']
             trend = tech['trend']
             
-            if rsi_val > 70: status = "🔴 ПЕРЕКУПЛЕНА"
-            elif rsi_val < 30 and "Вниз" in trend: status = "🔵 ОТСКОК"
-            elif rsi_val < 50 and "Вверх" in trend: status = "🟢 ОТЛИЧНЫЙ ВХОД"
-            else: status = "⚪ НЕЙТРАЛЬНО"
-                
-            results.append({
-                "Монета": symbol, "Цена": row['price'], "Изм 24ч (%)": row['change_24h'],
-                "RSI": round(rsi_val, 1), "Тренд": trend, "Вердикт": status
-            })
+            if rsi_val < 50 and "Вверх" in trend:
+                good_buys.append({
+                    "symbol": symbol, "price": row['price'], 
+                    "change_24h": row['change_24h'], "rsi": round(rsi_val, 1)
+                })
 
-    if results:
-        df_best = pd.DataFrame(results).sort_values(by="RSI", ascending=True)
-        print(df_best.to_string(index=False))
+    if good_buys:
+        message = f"🚀 <b>Найдены отличные точки входа!</b>\n"
+        message += f"📅 {datetime.now().strftime('%d.%m %H:%M')}\n\n"
         
-        # Отправляем
-        print("\n📧 Отправка отчета на почту...")
-        send_email_report(df_best)
-        
+        for coin in good_buys:
+            message += f"🟢 <b>{coin['symbol']}</b>\n"
+            message += f"   Цена: ${coin['price']}\n"
+            message += f"   Изм 24ч: {coin['change_24h']}%\n"
+            message += f"   RSI: {coin['rsi']}\n\n"
+            
+        print(f"Найдено {len(good_buys)} монет. Отправка в Telegram...")
+        send_telegram_message(message)
     else:
-        print("😔 Нет данных для анализа.")
+        print("😔 Сегодня нет монет с отличным входом. Сообщение не отправлено.")
 else:
     print("❌ Не удалось получить данные.")
