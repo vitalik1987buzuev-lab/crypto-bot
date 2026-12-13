@@ -25,6 +25,7 @@ jobs:
           pip install yfinance
           pip install pandas-ta-classic
           pip install nltk
+          pip install tradingview-ta
 
       - name: Run Crypto Script
         env:
