@@ -2,7 +2,6 @@ import requests
 import warnings
 import os
 from datetime import datetime
-from tokenearly import Client
 
 warnings.filterwarnings('ignore')
 
@@ -13,6 +12,22 @@ TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
 
 headers = {"X-CMC_PRO_API_KEY": CMC_API_KEY}
 MIN_LIQUIDITY_USD = 5000 
+
+def get_hot_coins():
+    """Ищет монеты с аномальным всплеском объема (как раньше)"""
+    url = "https://pro-api.coinmarketcap.com/v1/cryptocurrency/listings/latest"
+    params = {"start": "1", "limit": "200", "convert": "USD", "sort": "market_cap", "sort_dir": "asc"}
+    try:
+        data = requests.get(url, headers=headers, params=params).json()
+        hot_coins = []
+        for coin in data.get("data", []):
+            mcap = coin.get("quote", {}).get("USD", {}).get("market_cap", 0)
+            volume = coin.get("quote", {}).get("USD", {}).get("volume_24h", 0)
+            if 1000000 < mcap < 100000000 and (volume > mcap or volume > 10000000):
+                hot_coins.append({"symbol": coin["symbol"], "price": coin["quote"]["USD"]["price"], "volume": volume})
+        return sorted(hot_coins, key=lambda x: x['volume'], reverse=True)[:5]
+    except Exception:
+        return []
 
 def check_mining_info(symbol):
     try:
@@ -40,44 +55,22 @@ def send_msg(text):
         pass
 
 # --- ОСНОВНАЯ ПРОГРАММА ---
-print("🕵️‍♂️ Агент 007: Сканирую листинги на MEXC, Gate.io, Bitget...")
-
+hot_coins = get_hot_coins()
 alerts = []
-try:
-    # Используем tokenearly для получения листингов за последние 1 день
-    client = Client()
-    # Получаем листинги с бирж mexc, gate, bitget (можно добавить другие)
-    listings = client.listings(days=1)
-    
-    for item in listings:
-        # Нас интересуют только спотовые листинги
-        if item.type != "spot":
-            continue
-            
-        # Берем первый тикер из списка символов
-        if not item.symbols:
-            continue
-        symbol = item.symbols[0]
-        
-        print(f"Проверка {symbol} ({item.exchange_name})...")
-        
-        # 1. Проверяем, майнится ли монета
-        mining_info = check_mining_info(symbol)
-        if not mining_info:
-            continue
-            
-        # 2. Проверяем ликвидность на DEX
-        dex_info = check_dex_liquidity(symbol)
-        if not dex_info:
-            continue
-            
-        alerts.append(f"🪙 <b>{symbol}</b> (${item.exchange_name})\n   ⛏️ Алгоритм: {mining_info['algorithm']}\n   💧 Ликвидность: ${dex_info['liquidity']:,.0f} ({dex_info['network']})\n")
 
-except Exception as e:
-    print(f"Ошибка получения листингов: {e}")
+if hot_coins:
+    for coin in hot_coins:
+        mining_info = check_mining_info(coin['symbol'])
+        if not mining_info: continue
+        dex_info = check_dex_liquidity(coin['symbol'])
+        if not dex_info: continue
+        
+        alerts.append(f"🔍 <b>Цель:</b> {coin['symbol']} (${coin['price']})\n   📊 Объем: ${coin['volume']:,.0f}\n   ⛏️ Алгоритм: {mining_info['algorithm']}\n   💧 Ликвидность: ${dex_info['liquidity']:,.0f} ({dex_info['network']})\n")
 
-if alerts:
-    message = f"🕵️‍♂️ <b>ДОНЕСЕНИЕ АГЕНТА 007</b> 🕵️‍♂️\n📅 {datetime.now().strftime('%d.%m %H:%M')}\n\nСэр, обнаружены новые майнинговые монеты на биржах:\n\n" + "\n".join(alerts) + "\n⚠️ <i>Проверьте графики перед запуском фермы!</i>"
-    send_msg(message)
+    if alerts:
+        message = f"🕵️‍♂️ <b>СЕКРЕТНОЕ ДОНЕСЕНИЕ АГЕНТА 007</b> 🕵️‍♂️\n📅 {datetime.now().strftime('%d.%m %H:%M')}\n\nСэр, обнаружен приток капитала в майнинговые монеты:\n\n" + "\n".join(alerts) + "\n⚠️ <i>Проверьте графики перед запуском фермы, сэр!</i>"
+        send_msg(message)
+    else:
+        send_msg(f"🕵️‍♂️ <b>АГЕНТ 007</b>\nСэр, всплесков объема на майнинговых монетах не зафиксировано. Продолжаю наблюдение.")
 else:
-    send_msg("🕵️‍♂️ <b>АГЕНТ 007</b>\nСэр, новых майнинговых листингов с ликвидностью за последние сутки не обнаружено. Продолжаю наблюдение.")
+    send_msg(f"🕵️‍♂️ <b>АГЕНТ 007</b>\nСэр, на рынке тихо, аномалий не обнаружено.")
