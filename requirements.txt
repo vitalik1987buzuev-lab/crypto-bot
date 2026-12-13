@@ -4,3 +4,5 @@ yfinance
 pandas-ta-classic
 beautifulsoup4
 websocket-client
+nltk
+tokenearly
