@@ -3,6 +3,7 @@ import warnings
 import os
 from datetime import datetime
 from bs4 import BeautifulSoup
+import re
 
 warnings.filterwarnings('ignore')
 
@@ -25,22 +26,22 @@ def get_bitcointalk_announcements():
     
     for url in boards:
         try:
-            # Добавляем User-Agent, чтобы форум не блокировал запрос
             headers_bt = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
             response = requests.get(url, headers=headers_bt, timeout=15)
+            
+            # Если форум блокирует (403 Forbidden или 503)
+            if response.status_code != 200:
+                print(f"Ошибка доступа к Bitcointalk: {response.status_code}")
+                continue
+
             soup = BeautifulSoup(response.text, 'html.parser')
             
-            # Ищем ссылки на темы
             for a in soup.find_all('a', href=True):
                 text = a.text.strip()
-                # Фильтруем по ключевым словам майнинга и анонсов
                 if text.startswith('[ANN]') or '[PoW]' in text or 'CPU' in text or 'GPU' in text:
-                    # Извлекаем тикер из названия (обычно в скобках, например [BTC])
-                    import re
                     ticker_match = re.search(r'\[([A-Z0-9]{2,10})\]', text)
                     if ticker_match:
                         ticker = ticker_match.group(1)
-                        # Избегаем дублей
                         if not any(d['symbol'] == ticker for d in announcements):
                             announcements.append({
                                 "symbol": ticker,
@@ -50,7 +51,7 @@ def get_bitcointalk_announcements():
         except Exception as e:
             print(f"Ошибка парсинга Bitcointalk: {e}")
             
-    return announcements[:10] # Берем 10 самых свежих
+    return announcements[:10]
 
 def check_mining_info(symbol):
     try:
@@ -60,7 +61,7 @@ def check_mining_info(symbol):
             data = response.json()
             if data and len(data) > 0:
                 algorithm = data[0].get("algorithm")
-                if algorithm and algorithm != "N/A" and algorithm != "None":
+                if algorithm and algorithm not in ["N/A", "None"]:
                     return {"algorithm": algorithm}
         return None
     except Exception:
@@ -76,7 +77,7 @@ def check_dex_liquidity(symbol):
         if not tokens: return None
         token = tokens[0]
         liquidity = token.get("liquidity_usd", 0)
-        network = token.get("network") or "DEX (сеть не указана)"
+        network = token.get("network") or "DEX"
         if liquidity >= MIN_LIQUIDITY_USD:
             return {"network": network, "liquidity": liquidity}
         return None
@@ -97,11 +98,10 @@ bt_announcements = get_bitcointalk_announcements()
 alerts = []
 
 if bt_announcements:
-    print(f"Обнаружено {len(bt_announcements)} потенциальных целей на Bitcointalk. Проверяю...")
+    print(f"Обнаружено {len(bt_announcements)} потенциальных целей. Проверяю...")
     
     for coin in bt_announcements:
         symbol = coin['symbol']
-        print(f"Проверка {symbol}...")
         
         mining_info = check_mining_info(symbol)
         if not mining_info:
@@ -127,9 +127,14 @@ if bt_announcements:
         message += "⚠️ <i>Проверьте вручную перед запуском фермы, сэр!</i>"
         send_telegram_message(message)
     else:
-        message = f"🕵️‍♂️ <b>Донесение Агента 007 (Bitcointalk)</b>\n"
+        # Если нашли темы, но они не прошли проверку на майнинг
+        message = f"🕵️‍♂️ <b>Донесение Агента 007</b>\n"
         message += f"📅 {datetime.now().strftime('%d.%m %H:%M')}\n\n"
-        message += "Сэр, новых майнинговых проектов с ликвидностью на Bitcointalk не обнаружено. Продолжаю наблюдение."
+        message += f"Сэр, на форуме найдено {len(bt_announcements)} тем, но ни одна не прошла проверку на майнинг и ликвидность."
         send_telegram_message(message)
 else:
-    print("Не удалось получить данные с Bitcointalk.")
+    # Если форум заблокировал бота или ничего не нашли
+    message = f"🕵️‍♂️ <b>Донесение Агента 007</b>\n"
+    message += f"📅 {datetime.now().strftime('%d.%m %H:%M')}\n\n"
+    message += "Сэр, не удалось получить новые данные с Bitcointalk (возможно, блокировка IP или нет новых тем). Продолжаю наблюдение."
+    send_telegram_message(message)
