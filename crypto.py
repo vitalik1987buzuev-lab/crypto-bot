@@ -10,11 +10,14 @@ from datetime import datetime
 
 warnings.filterwarnings('ignore')
 
-# Скачиваем словарь для VADER
+# Пытаемся скачать словарь для VADER
 try:
     nltk.data.find('sentiment/vader_lexicon.zip')
 except LookupError:
-    nltk.download('vader_lexicon', quiet=True)
+    try:
+        nltk.download('vader_lexicon', quiet=True)
+    except Exception as e:
+        print(f"Не удалось скачать словарь VADER: {e}")
 
 # --- НАСТРОЙКИ ---
 CMC_API_KEY = os.environ.get("CMC_API_KEY")
@@ -24,7 +27,11 @@ TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
 headers = {"X-CMC_PRO_API_KEY": CMC_API_KEY}
 BLACKLIST = ["USDT", "USDC", "DAI", "BUSD", "TUSD", "USDD", "FDUSD", "USDE", "PYUSD", "RLUSD", "USD1", "USDS", "USDG", "EURC", "XAUT", "WBTC", "WETH"]
 
-sia = SentimentIntensityAnalyzer()
+# Инициализация анализатора (может не работать, если словарь не скачался, поэтому оборачиваем в try)
+try:
+    sia = SentimentIntensityAnalyzer()
+except Exception:
+    sia = None
 
 def get_top_candidates():
     url = "https://pro-api.coinmarketcap.com/v1/cryptocurrency/listings/latest"
@@ -45,16 +52,18 @@ def check_news_sentiment(symbol):
         url = f"https://cryptocurrency.cv/api/news?ticker={symbol}"
         response = requests.get(url, timeout=5)
         if response.status_code != 200: return False
+        
         articles = response.json().get("articles", [])
         sentiments = []
         for article in articles[:5]:
             title = article.get("title", "")
-            if title:
+            if title and sia:
                 sentiments.append(sia.polarity_scores(title)['compound'])
+        
         if not sentiments: return False
         avg_sentiment = sum(sentiments) / len(sentiments)
         if avg_sentiment < -0.3:
-            return True # Плохие новости
+            return True
         return False
     except Exception:
         return False
@@ -75,7 +84,7 @@ def analyze_technical(symbol):
         hist_h['SMA_50'] = ta.sma(hist_h['Close'], length=50)
         trend_h = "📈 Вверх" if hist_h['Close'].iloc[-1] > hist_h['SMA_50'].iloc[-1] else "📉 Вниз"
         
-        # 3. 15-минутный график (15m) - только за последние 5 дней
+        # 3. 15-минутный график (15m)
         hist_m = ticker.history(period="5d", interval="15m")
         if len(hist_m) < 50: return None
         hist_m['SMA_50'] = ta.sma(hist_m['Close'], length=50)
@@ -89,37 +98,14 @@ def analyze_technical(symbol):
         current_price = hist_d['Close'].iloc[-1]
         macd_status = "🟢 Бычий" if macd_d['MACD_12_26_9'].iloc[-1] > macd_d['MACDs_12_26_9'].iloc[-1] else "🔴 Медвежий"
         
-        # 5. Сравнение с BTC (Корреляция)
-        # Берем данные BTC за последние 24 часа (15m)
-        btc = yf.Ticker("BTC-USD").history(period="24h", interval="15m")
-        if not btc.empty and len(btc) > 10:
-            # Считаем корреляцию между ценами закрытия монеты и BTC
-            # Приводим индексы к общему виду (убираем часовые пояса)
-            coin_close = hist_m['Close'].tail(len(btc)).reset_index(drop=True)
-            btc_close = btc['Close'].reset_index(drop=True)
-            if len(coin_close) == len(btc_close):
-                correlation = coin_close.corr(btc_close)
-                if correlation > 0.7:
-                    btc_status = "🔴 Тянет вниз (Высокая корреляция с BTC)"
-                elif correlation < -0.3:
-                    btc_status = "🟢 Сильнее рынка (Обратная корреляция)"
-                else:
-                    btc_status = "⚪ Нейтрально"
-            else:
-                btc_status = "⚪ Мало данных"
-        else:
-            btc_status = "⚪ Нет данных по BTC"
-
         return {
             "rsi": round(hist_d['RSI'].iloc[-1], 1), 
             "trend_d": trend_d, "trend_h": trend_h, "trend_m": trend_m,
             "price": current_price, 
             "vwap": "🟢 Выше VWAP" if current_price > hist_d['VWAP'].iloc[-1] else "🔴 Ниже VWAP",
-            "macd": macd_status,
-            "btc_correlation": btc_status
+            "macd": macd_status
         }
-    except Exception as e:
-        # print(f"Ошибка анализа {symbol}: {e}")
+    except Exception:
         return None
 
 def send_msg(text):
@@ -133,10 +119,9 @@ df_market = get_top_candidates()
 buy_list = []
 
 if not df_market.empty:
-    for _, row in df_market.head(20).iterrows(): # Берем 20 монет для скорости
+    for _, row in df_market.head(15).iterrows(): # Берем 15 монет для скорости
         tech = analyze_technical(row['symbol'])
         if tech:
-            # Условия: тренд вверх на 1D, 1H и 15M, RSI < 60, MACD бычий
             if (tech['trend_d'] == "📈 Вверх" and 
                 tech['trend_h'] == "📈 Вверх" and 
                 tech['trend_m'] == "📈 Вверх" and
@@ -147,7 +132,6 @@ if not df_market.empty:
                 
                 buy_list.append({
                     "symbol": row['symbol'], "price": tech['price'], "rsi": tech['rsi'],
-                    "btc": tech['btc_correlation'],
                     "target": round(tech['price'] * 1.05, 4), "stop": round(tech['price'] * 0.97, 4),
                 })
 
@@ -157,7 +141,7 @@ if not df_market.empty:
         for coin in buy_list[:5]: 
             message += f"🎯 <b>{coin['symbol']}</b> | Цена: ${coin['price']}\n"
             message += f"   🛑 Стоп: ${coin['stop']} | 🚀 Тейк: ${coin['target']}\n"
-            message += f"   📊 RSI: {coin['rsi']} | {coin['btc']}\n\n"
+            message += f"   📊 RSI: {coin['rsi']}\n\n"
     else:
         message += "⚪ <b>Сигналов нет.</b>\nНи одна монета не подтвердила тренд на всех трех таймфреймах.\n"
     message += "⚠️ <i>Не является финансовой рекомендацией.</i>"
