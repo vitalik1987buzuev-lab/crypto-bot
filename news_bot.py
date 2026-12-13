@@ -12,35 +12,18 @@ TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
 
 RSS_FEEDS = ["https://cointelegraph.com/rss", "https://www.coindesk.com/arc/outboundfeeds/rss/", "https://decrypt.co/feed"]
 
-def translate_text(text):
-    """Перевод через бесплатный API MyMemory (без ключей)"""
-    try:
-        # Кодируем текст для URL
-        encoded_text = urllib.parse.quote(text[:500]) 
-        url = f"https://api.mymemory.translated.net/get?q={encoded_text}&langpair=en|ru"
-        
-        response = requests.get(url, timeout=10)
-        if response.status_code == 200:
-            data = response.json()
-            translated = data.get("responseData", {}).get("translatedText")
-            if translated:
-                return translated
-        return text
-    except Exception as e:
-        print(f"Ошибка перевода: {e}")
-        return text
-
 def get_news():
     news_items = []
     for url in RSS_FEEDS:
         try:
-            root = ET.fromstring(requests.get(url, timeout=10).content)
+            response = requests.get(url, timeout=10)
+            root = ET.fromstring(response.content)
+            # Берем по 2 новости с каждого источника
             for item in root.findall('.//item')[:2]:
                 title = item.findtext('title')
                 link = item.findtext('link')
-                if title:
-                    print(f"Перевод: {title[:30]}...")
-                    news_items.append({"title": translate_text(title), "link": link})
+                if title and link:
+                    news_items.append({"title": title, "link": link})
         except Exception as e:
             print(f"Ошибка чтения {url}: {e}")
     return news_items
@@ -57,8 +40,13 @@ news = get_news()
 if news:
     message = f"📰 <b>НОВОСТНОЙ ВЕСТНИК</b> 📰\n📅 {datetime.now().strftime('%d.%m %H:%M')}\n\n"
     for n in news:
-        message += f"🌍 <a href='{n['link']}'>{n['title'][:150]}</a>\n\n"
-    message += "⚠️ <i>Будьте в курсе событий!</i>"
+        # Кодируем ссылку для Яндекс.Переводчика
+        # Ссылка ведет на Яндекс.Перевод, который откроет переведенную версию страницы
+        encoded_link = urllib.parse.quote(n['link'])
+        yandex_link = f"https://translate.yandex.ru/translate?url={encoded_link}&lang=en-ru"
+        
+        message += f"🌍 <a href='{yandex_link}'>{n['title'][:150]}</a>\n\n"
+    message += "💡 <i>Нажмите на заголовок, чтобы открыть перевод на русский.</i>"
     send_msg(message)
 else:
     send_msg("📰 <b>НОВОСТНОЙ ВЕСТНИК</b>\nСвежих новостей пока нет.")
