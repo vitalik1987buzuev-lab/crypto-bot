@@ -3,7 +3,7 @@ import warnings
 import os
 import xml.etree.ElementTree as ET
 from datetime import datetime
-from deep_translator import GoogleTranslator
+import urllib.parse
 
 warnings.filterwarnings('ignore')
 
@@ -13,9 +13,21 @@ TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
 RSS_FEEDS = ["https://cointelegraph.com/rss", "https://www.coindesk.com/arc/outboundfeeds/rss/", "https://decrypt.co/feed"]
 
 def translate_text(text):
+    """Перевод через бесплатный API MyMemory (без ключей)"""
     try:
-        return GoogleTranslator(source='auto', target='ru').translate(text)
-    except Exception:
+        # Кодируем текст для URL
+        encoded_text = urllib.parse.quote(text[:500]) 
+        url = f"https://api.mymemory.translated.net/get?q={encoded_text}&langpair=en|ru"
+        
+        response = requests.get(url, timeout=10)
+        if response.status_code == 200:
+            data = response.json()
+            translated = data.get("responseData", {}).get("translatedText")
+            if translated:
+                return translated
+        return text
+    except Exception as e:
+        print(f"Ошибка перевода: {e}")
         return text
 
 def get_news():
@@ -26,9 +38,11 @@ def get_news():
             for item in root.findall('.//item')[:2]:
                 title = item.findtext('title')
                 link = item.findtext('link')
-                if title: news_items.append({"title": translate_text(title), "link": link})
-        except Exception:
-            pass
+                if title:
+                    print(f"Перевод: {title[:30]}...")
+                    news_items.append({"title": translate_text(title), "link": link})
+        except Exception as e:
+            print(f"Ошибка чтения {url}: {e}")
     return news_items
 
 def send_msg(text):
