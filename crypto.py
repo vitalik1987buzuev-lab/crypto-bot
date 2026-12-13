@@ -48,9 +48,8 @@ def get_top_candidates():
         return pd.DataFrame()
 
 def get_tradingview_rating(symbol):
-    """Получает вердикт TradingView по монете"""
     try:
-        # Для криптовалют на TradingView используется биржа BINANCE и пара к USDT
+        # Для криптовалют используем BINANCE и пару к USDT
         handler = TA_Handler(
             symbol=f"{symbol}USDT",
             screener="crypto",
@@ -58,7 +57,6 @@ def get_tradingview_rating(symbol):
             interval=Interval.INTERVAL_1_DAY
         )
         analysis = handler.get_analysis()
-        # Возвращает словарь вида {"RECOMMENDATION": "BUY", "BUY": 8, "NEUTRAL": 6, "SELL": 3}
         return analysis.summary["RECOMMENDATION"]
     except Exception as e:
         print(f"Ошибка TradingView для {symbol}: {e}")
@@ -137,25 +135,23 @@ if not df_market.empty:
     for _, row in df_market.head(15).iterrows():
         tech = analyze_technical(row['symbol'])
         if tech:
-            # Проверяем тренды, RSI и MACD
             if (tech['trend_d'] == "📈 Вверх" and 
                 tech['trend_h'] == "📈 Вверх" and 
                 tech['trend_m'] == "📈 Вверх" and
                 tech['rsi'] < 60 and 
                 "Бычий" in tech['macd']):
                 
-                # Проверяем новости
                 if check_news_sentiment(row['symbol']): continue
                 
-                # ПРОВЕРКА TRADINGVIEW
+                # НОВАЯ ЛОГИКА TRADINGVIEW: пропускаем только если там SELL
                 tv_rating = get_tradingview_rating(row['symbol'])
-                if tv_rating not in ["BUY", "STRONG_BUY"]:
+                if tv_rating in ["SELL", "STRONG_SELL"]:
                     print(f"{row['symbol']}: TradingView говорит {tv_rating} - пропускаем.")
                     continue
                 
                 buy_list.append({
                     "symbol": row['symbol'], "price": tech['price'], "rsi": tech['rsi'],
-                    "tv": tv_rating,
+                    "tv": tv_rating if tv_rating else "N/A",
                     "target": round(tech['price'] * 1.05, 4), "stop": round(tech['price'] * 0.97, 4),
                 })
 
@@ -167,6 +163,6 @@ if not df_market.empty:
             message += f"   🛑 Стоп: ${coin['stop']} | 🚀 Тейк: ${coin['target']}\n"
             message += f"   📊 RSI: {coin['rsi']} | 📈 TV: {coin['tv']}\n\n"
     else:
-        message += "⚪ <b>Сигналов нет.</b>\nНи одна монета не прошла все фильтры (включая TradingView).\n"
+        message += "⚪ <b>Сигналов нет.</b>\nНи одна монета не прошла фильтры (или TradingView рекомендует продажу).\n"
     message += "⚠️ <i>Не является финансовой рекомендацией.</i>"
     send_msg(message)
