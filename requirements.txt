@@ -1,4 +1,4 @@
 requests
 pandas
 yfinance
-import pandas_ta_classic as ta
+pandas-ta-classic
