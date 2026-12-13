@@ -4,5 +4,4 @@ yfinance
 pandas-ta-classic
 beautifulsoup4
 websocket-client
-nltk
-tokenearly
+googletrans==4.0.0-rc1
