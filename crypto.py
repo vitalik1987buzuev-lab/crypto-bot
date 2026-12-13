@@ -3,9 +3,18 @@ import pandas as pd
 import yfinance as yf
 import warnings
 import os
+import feedparser
+import nltk
+from nltk.sentiment import SentimentIntensityAnalyzer
 from datetime import datetime
 
 warnings.filterwarnings('ignore')
+
+# Загружаем словарь для анализа тональности (один раз при запуске)
+try:
+    nltk.data.find('sentiment/vader_lexicon.zip')
+except LookupError:
+    nltk.download('vader_lexicon', quiet=True)
 
 # --- НАСТРОЙКИ ---
 CMC_API_KEY = os.environ.get("CMC_API_KEY")
@@ -15,6 +24,13 @@ TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
 headers = {"X-CMC_PRO_API_KEY": CMC_API_KEY}
 
 BLACKLIST = ["USDT", "USDC", "DAI", "BUSD", "TUSD", "USDD", "FDUSD", "USDE", "PYUSD", "RLUSD", "USD1", "USDS", "USDG", "EURC", "XAUT", "WBTC", "WETH"]
+
+# RSS-ленты новостей
+RSS_FEEDS = [
+    "https://cointelegraph.com/rss",
+    "https://www.coindesk.com/arc/outboundfeeds/rss/",
+    "https://bitcoinmagazine.com/.rss/full/",
+]
 
 def get_top_candidates():
     url = "https://pro-api.coinmarketcap.com/v1/cryptocurrency/listings/latest"
@@ -57,14 +73,33 @@ def analyze_technical(symbol):
     except Exception:
         return None
 
+def check_news_sentiment(symbol):
+    """Проверяет новости на негатив по монете. Возвращает True, если новости хорошие"""
+    sia = SentimentIntensityAnalyzer()
+    negative_news = []
+    
+    for feed_url in RSS_FEEDS:
+        try:
+            feed = feedparser.parse(feed_url)
+            for entry in feed.entries[:20]: # Проверяем последние 20 новостей
+                title = entry.title.lower()
+                # Если монета упоминается в заголовке
+                if symbol.lower() in title:
+                    score = sia.polarity_scores(entry.title)['compound']
+                    if score < -0.1: # Негативная новость
+                        negative_news.append(entry.title)
+        except Exception:
+            continue
+            
+    if negative_news:
+        print(f"⚠️ Найдены негативные новости по {symbol}: {negative_news[:2]}")
+        return False # Негатив найден, не покупаем
+    return True # Все чисто
+
 def send_telegram_message(text):
     try:
         url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
-        payload = {
-            "chat_id": TELEGRAM_CHAT_ID,
-            "text": text,
-            "parse_mode": "HTML"
-        }
+        payload = {"chat_id": TELEGRAM_CHAT_ID, "text": text, "parse_mode": "HTML"}
         response = requests.post(url, json=payload)
         if response.status_code == 200:
             print("✅ Сообщение в Telegram отправлено!")
@@ -74,11 +109,8 @@ def send_telegram_message(text):
         print(f"❌ Ошибка отправки: {e}")
 
 # --- ОСНОВНАЯ ПРОГРАММА ---
+send_telegram_message("🔄 Бот запущен. Анализирую рынок и новости...")
 
-# 1. ТЕСТ СВЯЗИ (отправится в любом случае)
-send_telegram_message("🔄 Бот запущен. Начинаю анализ рынка...")
-
-# 2. СБОР ДАННЫХ И АНАЛИЗ
 df_market = get_top_candidates()
 buy_list = []
 sell_list = []
@@ -86,7 +118,7 @@ sell_list = []
 if not df_market.empty:
     print(f"✅ Загружено {len(df_market)} монет. Сканируем...")
     
-    for index, row in df_market.head(40).iterrows():
+    for index, row in df_market.head(30).iterrows():
         symbol = row['symbol']
         tech = analyze_technical(symbol)
         
@@ -97,37 +129,39 @@ if not df_market.empty:
             
             # Логика покупки
             if "Вверх" in trend and rsi_val < 60:
-                target = round(price * 1.05, 4) # Цель +5%
-                stop = round(price * 0.97, 4)   # Стоп -3%
-                buy_list.append({"symbol": symbol, "price": price, "rsi": round(rsi_val, 1), "target": target, "stop": stop})
+                # ПРОВЕРЯЕМ НОВОСТИ ПЕРЕД ТЕМ, КАК РЕКОМЕНДОВАТЬ
+                if check_news_sentiment(symbol):
+                    target = round(price * 1.05, 4)
+                    stop = round(price * 0.97, 4)
+                    buy_list.append({"symbol": symbol, "price": price, "rsi": round(rsi_val, 1), "target": target, "stop": stop})
+                else:
+                    print(f"⏭️ {symbol} пропущен из-за негативных новостей")
             
             # Логика продажи
             elif "Вниз" in trend or rsi_val > 70:
                 sell_list.append({"symbol": symbol, "rsi": round(rsi_val, 1), "trend": trend})
 
-    # 3. ФОРМИРОВАНИЕ ОТЧЕТА
-    message = f"📊 <b>Анализ рынка {datetime.now().strftime('%d.%m %H:%M')}</b>\n\n"
+    # Формируем отчет
+    message = f"📊 <b>Анализ рынка + Новости {datetime.now().strftime('%d.%m %H:%M')}</b>\n\n"
 
     if buy_list:
-        message += "🟢 <b>РЕКОМЕНДУЕТСЯ КУПИТЬ:</b>\n"
+        message += "🟢 <b>РЕКОМЕНДУЕТСЯ КУПИТЬ (с учетом новостей):</b>\n"
         for coin in buy_list[:5]:
             message += f"<b>{coin['symbol']}</b> | Цена: ${coin['price']}\n"
-            message += f"   🎯 Цель (Продать): ${coin['target']}\n"
-            message += f"   🛑 Стоп-лосс: ${coin['stop']}\n"
+            message += f"   🎯 Цель: ${coin['target']}\n"
+            message += f"   🛑 Стоп: ${coin['stop']}\n"
             message += f"   RSI: {coin['rsi']}\n\n"
     else:
-        message += "⚪ <b>Покупать пока нечего.</b> Все монеты в нисходящем тренде или перегреты.\n\n"
+        message += "⚪ Покупать пока нечего (все монеты либо падают, либо по ним плохие новости).\n\n"
 
     if sell_list:
         message += "🔴 <b>ЛУЧШЕ ПРОДАВАТЬ:</b>\n"
         for coin in sell_list[:5]:
-            message += f"<b>{coin['symbol']}</b> | RSI: {coin['rsi']} ({coin['trend']})\n"
+            message += f"<b>{coin['symbol']}</b> | RSI: {coin['rsi']}\n"
         message += "\n"
 
     message += "⚠️ <i>Не является финансовой рекомендацией.</i>"
 
-    print("Отправка отчета в Telegram...")
     send_telegram_message(message)
-    
 else:
-    send_telegram_message("❌ Ошибка: не удалось получить данные с CoinMarketCap. Проверьте API-ключ.")
+    send_telegram_message("❌ Ошибка: не удалось получить данные.")
