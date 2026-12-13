@@ -2,10 +2,7 @@ import requests
 import warnings
 import os
 from datetime import datetime
-import websocket
-import json
-import threading
-import time
+from tokenearly import Client
 
 warnings.filterwarnings('ignore')
 
@@ -17,135 +14,70 @@ TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
 headers = {"X-CMC_PRO_API_KEY": CMC_API_KEY}
 MIN_LIQUIDITY_USD = 5000 
 
-# Хранилище для найденных сигналов (чтобы не спамить)
-found_signals = []
+def check_mining_info(symbol):
+    try:
+        data = requests.get(f"https://api.minerstat.com/v2/coins?list={symbol}", timeout=10).json()
+        if data and len(data) > 0 and data[0].get("algorithm") not in ["N/A", "None", None]:
+            return {"algorithm": data[0].get("algorithm")}
+    except Exception:
+        pass
+    return None
 
-def send_telegram_message(text):
+def check_dex_liquidity(symbol):
+    try:
+        data = requests.get(f"https://api.dexpaprika.com/search?query={symbol}", timeout=10).json()
+        tokens = data.get("tokens", [])
+        if tokens and tokens[0].get("liquidity_usd", 0) >= MIN_LIQUIDITY_USD:
+            return {"network": tokens[0].get("network") or "DEX", "liquidity": tokens[0].get("liquidity_usd", 0)}
+    except Exception:
+        pass
+    return None
+
+def send_msg(text):
     try:
         requests.post(f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage", json={"chat_id": TELEGRAM_CHAT_ID, "text": text, "parse_mode": "HTML"})
     except Exception:
         pass
 
-# --- 1. ИСТОЧНИК: GATE.IO (WebSocket для новых листингов) ---
-def on_message(ws, message):
-    data = json.loads(message)
-    if data.get("event") == "update":
-        result = data.get("result", {})
-        # Проверяем, что это листинг
-        if "origin_url" in result:
-            print(f"🔥 Новый листинг на Gate.io: {result}")
-            # Здесь можно добавить логику проверки и отправки
-
-def on_error(ws, error):
-    print(f"Ошибка WebSocket Gate.io: {error}")
-
-def on_close(ws, close_status_code, close_msg):
-    print("Соединение с Gate.io закрыто")
-
-def on_open(ws):
-    # Подписываемся на канал листингов
-    ws.send(json.dumps({
-        "time": int(time.time()),
-        "channel": "announcement.summary_listing",
-        "event": "subscribe",
-        "payload": ["en"]
-    }))
-    print("✅ Подписка на Gate.io активна")
-
-def start_gate_websocket():
-    websocket.enableTrace(False)
-    ws = websocket.WebSocketApp("wss://api.gateio.ws/ws/v4/ann",
-                              on_open=on_open,
-                              on_message=on_message,
-                              on_error=on_error,
-                              on_close=on_close)
-    # Запускаем в отдельном потоке, чтобы не блокировать основной скрипт
-    wst = threading.Thread(target=ws.run_forever)
-    wst.daemon = True
-    wst.start()
-
-# --- 2. ИСТОЧНИК: COINPAPRIKA (Резервные цены) ---
-def get_price_coinpaprika(symbol):
-    try:
-        # Поиск ID монеты по тикеру
-        search_url = f"https://api.coinpaprika.com/v1/search?q={symbol}&c=currencies&limit=1"
-        search_resp = requests.get(search_url, timeout=10)
-        if search_resp.status_code == 200:
-            currencies = search_resp.json().get("currencies", [])
-            if currencies:
-                coin_id = currencies[0]["id"]
-                # Получаем цену
-                ticker_url = f"https://api.coinpaprika.com/v1/tickers/{coin_id}"
-                ticker_resp = requests.get(ticker_url, timeout=10)
-                if ticker_resp.status_code == 200:
-                    data = ticker_resp.json()
-                    return data.get("quotes", {}).get("USD", {}).get("price")
-        return None
-    except Exception:
-        return None
-
-# --- 3. ИСТОЧНИК: COINGECKO (Проверка цен) ---
-def get_price_coingecko(symbol):
-    try:
-        # Используем Keyless API (лимит 5 запросов/мин)
-        url = f"https://api.coingecko.com/api/v3/simple/price?ids={symbol.lower()}&vs_currencies=usd"
-        response = requests.get(url, timeout=10)
-        if response.status_code == 200:
-            data = response.json()
-            if symbol.lower() in data:
-                return data[symbol.lower()]["usd"]
-        return None
-    except Exception:
-        return None
-
-# --- 4. ИСТОЧНИК: MININGPOOLSTATS (Парсинг для проверки майнинга) ---
-def check_mining_poolstats(symbol):
-    try:
-        # Парсим главную страницу и ищем тикер
-        # (Это ненадежно, но лучше чем ничего)
-        response = requests.get("https://miningpoolstats.stream/", timeout=10)
-        if response.status_code == 200:
-            # Простой поиск тикера в HTML (может давать ложные срабатывания)
-            if f">{symbol}<" in response.text or f"/{symbol}/" in response.text:
-                return True
-        return False
-    except Exception:
-        return False
-
 # --- ОСНОВНАЯ ПРОГРАММА ---
-print("🕵️‍♂️ Агент 007: Активация всех источников...")
-
-# Запускаем WebSocket для Gate.io в фоне
-start_gate_websocket()
-
-# Ждем немного, чтобы WebSocket успел подключиться
-time.sleep(2)
-
-# Тестовый поиск (можно заменить на логику из CMC)
-test_symbols = ["BTC", "ETH", "SOL", "JST"]
+print("🕵️‍♂️ Агент 007: Сканирую листинги на MEXC, Gate.io, Bitget...")
 
 alerts = []
-for symbol in test_symbols:
-    print(f"Проверка {symbol}...")
+try:
+    # Используем tokenearly для получения листингов за последние 1 день
+    client = Client()
+    # Получаем листинги с бирж mexc, gate, bitget (можно добавить другие)
+    listings = client.listings(days=1)
     
-    # Пробуем получить цену из разных источников
-    price_cp = get_price_coinpaprika(symbol)
-    price_cg = get_price_coingecko(symbol)
-    
-    # Выбираем цену (приоритет CoinPaprika, если есть)
-    price = price_cp or price_cg or "N/A"
-    
-    # Проверяем майнинг
-    is_mining = check_mining_poolstats(symbol)
-    
-    if is_mining:
-        alerts.append(f"🪙 <b>{symbol}</b>\n   💰 Цена: ${price}\n   ⛏️ Майнинг: Да\n   📊 CoinPaprika: {price_cp}\n   📊 CoinGecko: {price_cg}\n")
+    for item in listings:
+        # Нас интересуют только спотовые листинги
+        if item.type != "spot":
+            continue
+            
+        # Берем первый тикер из списка символов
+        if not item.symbols:
+            continue
+        symbol = item.symbols[0]
+        
+        print(f"Проверка {symbol} ({item.exchange_name})...")
+        
+        # 1. Проверяем, майнится ли монета
+        mining_info = check_mining_info(symbol)
+        if not mining_info:
+            continue
+            
+        # 2. Проверяем ликвидность на DEX
+        dex_info = check_dex_liquidity(symbol)
+        if not dex_info:
+            continue
+            
+        alerts.append(f"🪙 <b>{symbol}</b> (${item.exchange_name})\n   ⛏️ Алгоритм: {mining_info['algorithm']}\n   💧 Ликвидность: ${dex_info['liquidity']:,.0f} ({dex_info['network']})\n")
+
+except Exception as e:
+    print(f"Ошибка получения листингов: {e}")
 
 if alerts:
-    message = f"🕵️‍♂️ <b>Донесение Агента 007</b>\n📅 {datetime.now().strftime('%d.%m %H:%M')}\n\n" + "\n".join(alerts)
-    send_telegram_message(message)
+    message = f"🕵️‍♂️ <b>ДОНЕСЕНИЕ АГЕНТА 007</b> 🕵️‍♂️\n📅 {datetime.now().strftime('%d.%m %H:%M')}\n\nСэр, обнаружены новые майнинговые монеты на биржах:\n\n" + "\n".join(alerts) + "\n⚠️ <i>Проверьте графики перед запуском фермы!</i>"
+    send_msg(message)
 else:
-    send_telegram_message("🕵️‍♂️ <b>Агент 007</b>\nСэр, новых майнинговых монет с ликвидностью не обнаружено. Продолжаю наблюдение.")
-
-# Держим WebSocket активным (если запускаете вручную, можно убрать)
-# time.sleep(60)
+    send_msg("🕵️‍♂️ <b>АГЕНТ 007</b>\nСэр, новых майнинговых листингов с ликвидностью за последние сутки не обнаружено. Продолжаю наблюдение.")
