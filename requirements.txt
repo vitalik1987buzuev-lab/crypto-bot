@@ -4,3 +4,4 @@ yfinance
 pandas-ta-classic
 beautifulsoup4
 websocket-client
+tradingview-ta
