@@ -40,13 +40,9 @@ if news:
     message = f"📰 <b>НОВОСТНОЙ ВЕСТНИК</b> 📰\n📅 {datetime.now().strftime('%d.%m %H:%M')}\n\n"
     
     for n in news:
-        # Ссылка на Яндекс.Переводчик
         encoded_link = urllib.parse.quote(n['link'])
         yandex_link = f"https://translate.yandex.ru/translate?url={encoded_link}&lang=en-ru"
-        
-        # Обрезаем заголовок
         short_title = n['title'][:120] + "..." if len(n['title']) > 120 else n['title']
-        
         message += f"🌍 <a href='{yandex_link}'>{short_title}</a>\n\n"
         
     message += "💡 <i>Нажмите на заголовок, чтобы открыть перевод на русский.</i>"
