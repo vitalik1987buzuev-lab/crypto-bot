@@ -12,7 +12,7 @@ TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
 
 headers = {"X-CMC_PRO_API_KEY": CMC_API_KEY}
 
-# Минимальная ликвидность в долларах, чтобы монету можно было продать
+# Минимальная ликвидность в долларах
 MIN_LIQUIDITY_USD = 5000 
 
 def get_new_cmc_listings():
@@ -35,7 +35,7 @@ def get_new_cmc_listings():
         return []
 
 def check_dex_liquidity(symbol):
-    """Проверяет ликвидность на DEX через DexPaprika (бесплатно)"""
+    """Проверяет ликвидность на DEX через DexPaprika"""
     try:
         search_url = f"https://api.dexpaprika.com/search?query={symbol}"
         response = requests.get(search_url, timeout=10)
@@ -101,6 +101,12 @@ if new_coins:
         print("Отправка уведомления...")
         send_telegram_message(message)
     else:
-        print("Новых монет с достаточной ликвидностью не найдено.")
+        # Если ничего не нашли, все равно отправляем отчет
+        message = f"🕵️ <b>Разведчик: Отчет</b>\n"
+        message += f"📅 {datetime.now().strftime('%d.%m %H:%M')}\n\n"
+        message += "Новых монет с достаточной ликвидностью пока не найдено.\n"
+        message += "Бот продолжает мониторинг."
+        print("Отправка отчета (ничего не найдено)...")
+        send_telegram_message(message)
 else:
-    print("Не удалось получить новые листинги.")
+    send_telegram_message("❌ Ошибка: не удалось получить новые листинги.")
