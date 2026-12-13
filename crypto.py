@@ -7,6 +7,7 @@ import os
 import nltk
 from nltk.sentiment.vader import SentimentIntensityAnalyzer
 from datetime import datetime
+from tradingview_ta import TA_Handler, Interval
 
 warnings.filterwarnings('ignore')
 
@@ -27,7 +28,6 @@ TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
 headers = {"X-CMC_PRO_API_KEY": CMC_API_KEY}
 BLACKLIST = ["USDT", "USDC", "DAI", "BUSD", "TUSD", "USDD", "FDUSD", "USDE", "PYUSD", "RLUSD", "USD1", "USDS", "USDG", "EURC", "XAUT", "WBTC", "WETH"]
 
-# Инициализация анализатора (может не работать, если словарь не скачался, поэтому оборачиваем в try)
 try:
     sia = SentimentIntensityAnalyzer()
 except Exception:
@@ -47,6 +47,23 @@ def get_top_candidates():
     except Exception:
         return pd.DataFrame()
 
+def get_tradingview_rating(symbol):
+    """Получает вердикт TradingView по монете"""
+    try:
+        # Для криптовалют на TradingView используется биржа BINANCE и пара к USDT
+        handler = TA_Handler(
+            symbol=f"{symbol}USDT",
+            screener="crypto",
+            exchange="BINANCE",
+            interval=Interval.INTERVAL_1_DAY
+        )
+        analysis = handler.get_analysis()
+        # Возвращает словарь вида {"RECOMMENDATION": "BUY", "BUY": 8, "NEUTRAL": 6, "SELL": 3}
+        return analysis.summary["RECOMMENDATION"]
+    except Exception as e:
+        print(f"Ошибка TradingView для {symbol}: {e}")
+        return None
+
 def check_news_sentiment(symbol):
     try:
         url = f"https://cryptocurrency.cv/api/news?ticker={symbol}"
@@ -62,9 +79,7 @@ def check_news_sentiment(symbol):
         
         if not sentiments: return False
         avg_sentiment = sum(sentiments) / len(sentiments)
-        if avg_sentiment < -0.3:
-            return True
-        return False
+        return avg_sentiment < -0.3
     except Exception:
         return False
 
@@ -119,30 +134,39 @@ df_market = get_top_candidates()
 buy_list = []
 
 if not df_market.empty:
-    for _, row in df_market.head(15).iterrows(): # Берем 15 монет для скорости
+    for _, row in df_market.head(15).iterrows():
         tech = analyze_technical(row['symbol'])
         if tech:
+            # Проверяем тренды, RSI и MACD
             if (tech['trend_d'] == "📈 Вверх" and 
                 tech['trend_h'] == "📈 Вверх" and 
                 tech['trend_m'] == "📈 Вверх" and
                 tech['rsi'] < 60 and 
                 "Бычий" in tech['macd']):
                 
+                # Проверяем новости
                 if check_news_sentiment(row['symbol']): continue
+                
+                # ПРОВЕРКА TRADINGVIEW
+                tv_rating = get_tradingview_rating(row['symbol'])
+                if tv_rating not in ["BUY", "STRONG_BUY"]:
+                    print(f"{row['symbol']}: TradingView говорит {tv_rating} - пропускаем.")
+                    continue
                 
                 buy_list.append({
                     "symbol": row['symbol'], "price": tech['price'], "rsi": tech['rsi'],
+                    "tv": tv_rating,
                     "target": round(tech['price'] * 1.05, 4), "stop": round(tech['price'] * 0.97, 4),
                 })
 
-    message = f"📊 <b>МУЛЬТИ-ТАЙМФРЕЙМ АНАЛИЗ (1D + 1H + 15M)</b> 📊\n📅 {datetime.now().strftime('%d.%m %H:%M')}\n\n"
+    message = f"📊 <b>МУЛЬТИ-ТАЙМФРЕЙМ + TRADINGVIEW</b> 📊\n📅 {datetime.now().strftime('%d.%m %H:%M')}\n\n"
     if buy_list:
         message += f"🟢 <b>Найдено {len(buy_list)} точек входа:</b>\n\n"
         for coin in buy_list[:5]: 
             message += f"🎯 <b>{coin['symbol']}</b> | Цена: ${coin['price']}\n"
             message += f"   🛑 Стоп: ${coin['stop']} | 🚀 Тейк: ${coin['target']}\n"
-            message += f"   📊 RSI: {coin['rsi']}\n\n"
+            message += f"   📊 RSI: {coin['rsi']} | 📈 TV: {coin['tv']}\n\n"
     else:
-        message += "⚪ <b>Сигналов нет.</b>\nНи одна монета не подтвердила тренд на всех трех таймфреймах.\n"
+        message += "⚪ <b>Сигналов нет.</b>\nНи одна монета не прошла все фильтры (включая TradingView).\n"
     message += "⚠️ <i>Не является финансовой рекомендацией.</i>"
     send_msg(message)
