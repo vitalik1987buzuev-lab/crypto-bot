@@ -17,7 +17,6 @@ headers = {"X-CMC_PRO_API_KEY": CMC_API_KEY}
 
 BLACKLIST = ["USDT", "USDC", "DAI", "BUSD", "TUSD", "USDD", "FDUSD", "USDE", "PYUSD", "RLUSD", "USD1", "USDS", "USDG", "EURC", "XAUT", "WBTC", "WETH"]
 
-# Плохие слова для проверки новостей
 BAD_WORDS = ["hack", "exploit", "lawsuit", "sec", "ban", "crash", "dump", "scam", "fraud", "bankrupt"]
 
 def get_top_candidates():
@@ -44,15 +43,11 @@ def get_top_candidates():
         return pd.DataFrame()
 
 def check_news(symbol):
-    """Проверяет новости по монете. Возвращает True, если новости плохие."""
     try:
         url = f"https://cryptocurrency.cv/api/news?ticker={symbol}"
-        # Добавляем таймаут, чтобы бот не завис, если сервер не отвечает
         response = requests.get(url, timeout=10)
         
-        # Если сервер вернул ошибку (например, 503), просто пропускаем проверку
         if response.status_code != 200:
-            print(f"⚠️ Сервер новостей вернул ошибку {response.status_code} для {symbol}. Пропускаем проверку.")
             return False
         
         data = response.json()
@@ -64,8 +59,7 @@ def check_news(symbol):
                 print(f"⚠️ Найдена плохая новость для {symbol}: {title[:50]}...")
                 return True
         return False
-    except Exception as e:
-        print(f"Ошибка проверки новостей для {symbol}: {e}")
+    except Exception:
         return False
 
 def analyze_technical(symbol):
@@ -179,9 +173,7 @@ if not df_market.empty:
         tech = analyze_technical(symbol)
         
         if tech:
-            # Усложненная логика
             if "Вверх" in tech['trend'] and tech['rsi'] < 60 and "Выше VWAP" in tech['vwap'] and "Бычий" in tech['macd']:
-                # ПРОВЕРКА НОВОСТЕЙ
                 print(f"Проверка новостей для {symbol}...")
                 if check_news(symbol):
                     print(f"⏭️ Пропускаем {symbol} из-за плохих новостей.")
@@ -194,7 +186,6 @@ if not df_market.empty:
                     "vwap": tech['vwap'], "macd": tech['macd']
                 })
 
-    # --- ФОРМИРУЕМ ОТЧЕТ ---
     message = f"📊 <b>Анализ рынка {datetime.now().strftime('%d.%m %H:%M')}</b>\n\n"
 
     if backtest_results:
