@@ -3,7 +3,20 @@ import warnings
 import os
 import xml.etree.ElementTree as ET
 from datetime import datetime
-from googletrans import Translator
+
+# Пытаемся импортировать googletrans
+try:
+    from googletrans import Translator
+    HAS_GOOGLETRANS = True
+except ImportError:
+    HAS_GOOGLETRANS = False
+
+# Пытаемся импортировать deep-translator как запасной вариант
+try:
+    from deep_translator import GoogleTranslator
+    HAS_DEEP_TRANSLATOR = True
+except ImportError:
+    HAS_DEEP_TRANSLATOR = False
 
 warnings.filterwarnings('ignore')
 
@@ -12,17 +25,27 @@ TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
 
 RSS_FEEDS = ["https://cointelegraph.com/rss", "https://www.coindesk.com/arc/outboundfeeds/rss/", "https://decrypt.co/feed"]
 
-# Инициализируем переводчик
-translator = Translator()
-
 def translate_text(text):
-    try:
-        # Пытаемся перевести текст
-        result = translator.translate(text, dest='ru')
-        return result.text
-    except Exception as e:
-        print(f"Ошибка перевода: {e}")
-        return text # Если не удалось - возвращаем оригинал
+    """Пробует перевести текст разными способами"""
+    # Способ 1: googletrans (если установлен)
+    if HAS_GOOGLETRANS:
+        try:
+            translator = Translator()
+            result = translator.translate(text, dest='ru')
+            if result and result.text:
+                return result.text
+        except Exception as e:
+            print(f"googletrans не сработал: {e}")
+    
+    # Способ 2: deep-translator (если установлен)
+    if HAS_DEEP_TRANSLATOR:
+        try:
+            return GoogleTranslator(source='auto', target='ru').translate(text[:4000])
+        except Exception as e:
+            print(f"deep-translator не сработал: {e}")
+    
+    # Если ничего не вышло — возвращаем оригинал
+    return text
 
 def get_news():
     news_items = []
@@ -34,7 +57,7 @@ def get_news():
                 title = item.findtext('title')
                 link = item.findtext('link')
                 if title:
-                    # Переводим заголовок
+                    print(f"Перевод: {title[:30]}...")
                     translated_title = translate_text(title)
                     news_items.append({"title": translated_title, "link": link})
         except Exception as e:
@@ -49,7 +72,7 @@ def send_msg(text):
         pass
 
 # --- ОСНОВНАЯ ПРОГРАММА ---
-print("Сбор и перевод новостей через googletrans...")
+print("Сбор и перевод новостей...")
 news = get_news()
 if news:
     message = f"📰 <b>НОВОСТНОЙ ВЕСТНИК (RU)</b> 📰\n📅 {datetime.now().strftime('%d.%m %H:%M')}\n\n"
