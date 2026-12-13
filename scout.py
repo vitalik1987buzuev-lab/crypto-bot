@@ -15,36 +15,46 @@ MIN_LIQUIDITY_USD = 5000
 
 def get_new_cmc_listings():
     url = "https://pro-api.coinmarketcap.com/v1/cryptocurrency/listings/latest"
-    params = {"start": "1", "limit": "100", "convert": "USD", "sort": "market_cap", "sort_dir": "asc"}
+    params = {"start": "1", "limit": "200", "convert": "USD", "sort": "market_cap", "sort_dir": "asc"}
     try:
         response = requests.get(url, headers=headers, params=params)
         data = response.json()
         candidates = []
         for coin in data.get("data", []):
             mcap = coin.get("quote", {}).get("USD", {}).get("market_cap", 0)
-            if 0 < mcap < 50000000:
-                candidates.append({"symbol": coin["symbol"], "name": coin["name"], "price": coin["quote"]["USD"]["price"]})
+            name_lower = coin["name"].lower()
+            
+            # ФИЛЬТР: Пропускаем обернутые токены, стейкинг и т.п.
+            bad_keywords = ["wrapped", "staked", "bridge", "liquid", "binance-peg", "wormhole", "lido", "rocket pool"]
+            if any(word in name_lower for word in bad_keywords):
+                continue
+
+            # Берем монеты с капитализацией от 1 млн до 100 млн $
+            if 1000000 < mcap < 100000000:
+                candidates.append({
+                    "symbol": coin["symbol"], 
+                    "name": coin["name"], 
+                    "price": coin["quote"]["USD"]["price"]
+                })
         return candidates
-    except Exception:
+    except Exception as e:
+        print(f"Ошибка CMC: {e}")
         return []
 
 def check_mining_info(symbol):
-    """Проверяет, является ли монета майнибельной, через API Minerstat"""
+    """Строгая проверка: монета ДОЛЖНА быть в базе Minerstat с алгоритмом"""
     try:
-        # Minerstat API v3. Ищем монету по тикеру.
-        # Если монета есть в их списке майнибельных, API вернет данные.
         url = f"https://api.minerstat.com/v2/coins?list={symbol}"
         response = requests.get(url, timeout=10)
         
         if response.status_code == 200:
             data = response.json()
-            # Если ответ не пустой, значит монета найдена в базе майнинга
             if data and len(data) > 0:
                 coin_info = data[0]
-                return {
-                    "algorithm": coin_info.get("algorithm", "N/A"),
-                    "reward": coin_info.get("reward", "N/A")
-                }
+                algorithm = coin_info.get("algorithm")
+                # Если алгоритм есть и он не пустой — это майнинговая монета
+                if algorithm and algorithm != "N/A" and algorithm != "None":
+                    return {"algorithm": algorithm}
         return None
     except Exception:
         return None
@@ -57,10 +67,15 @@ def check_dex_liquidity(symbol):
         data = response.json()
         tokens = data.get("tokens", [])
         if not tokens: return None
+        
         token = tokens[0]
         liquidity = token.get("liquidity_usd", 0)
+        
+        network = token.get("network")
+        if not network: network = "DEX (сеть не указана)"
+        
         if liquidity >= MIN_LIQUIDITY_USD:
-            return {"network": token.get("network"), "liquidity": liquidity}
+            return {"network": network, "liquidity": liquidity}
         return None
     except Exception:
         return None
@@ -74,48 +89,47 @@ def send_telegram_message(text):
         print(f"❌ Ошибка отправки: {e}")
 
 # --- ОСНОВНАЯ ПРОГРАММА ---
-print("Запуск разведчика...")
+print("Агент на связи. Начинаю сканирование...")
 new_coins = get_new_cmc_listings()
 alerts = []
 
 if new_coins:
-    print(f"Найдено {len(new_coins)} монет с малой капитализацией. Проверяем...")
+    print(f"Найдено {len(new_coins)} кандидатов. Проверяю на майнинг...")
     
     for coin in new_coins:
         symbol = coin['symbol']
-        print(f"Проверка {symbol}...")
         
-        # 1. Проверяем ликвидность
-        dex_info = check_dex_liquidity(symbol)
-        if not dex_info:
-            continue # Если ликвидности нет, пропускаем
-            
-        # 2. Проверяем, можно ли майнить
+        # 1. Проверяем, майнится ли монета (САМОЕ ВАЖНОЕ)
         mining_info = check_mining_info(symbol)
         
-        # Формируем сообщение для этой монеты
-        msg_part = f"🪙 <b>{symbol}</b>\n"
-        msg_part += f"   Цена: ${coin['price']}\n"
-        msg_part += f"   Сеть: {dex_info['network']}\n"
-        msg_part += f"   Ликвидность: ${dex_info['liquidity']:.0f}\n"
-        
-        if mining_info:
-            msg_part += f"   ⛏️ <b>Майнинг:</b> ДА (Алгоритм: {mining_info['algorithm']})\n"
-        else:
-            msg_part += f"   ⛏️ <b>Майнинг:</b> Нет данных (возможно, не майнится)\n"
+        # Если не майнится — сразу пропускаем, даже не проверяем ликвидность
+        if not mining_info:
+            continue
             
+        # 2. Если майнится — проверяем, есть ли где продать
+        dex_info = check_dex_liquidity(symbol)
+        if not dex_info:
+            continue
+            
+        # Формируем стильное донесение
+        msg_part = f"🪙 <b>{symbol}</b> ({coin['name']})\n"
+        msg_part += f"   💰 Цена: ${coin['price']}\n"
+        msg_part += f"   ⛏️ Алгоритм: <b>{mining_info['algorithm']}</b>\n"
+        msg_part += f"   🌐 Сеть: {dex_info['network']}\n"
+        msg_part += f"   💧 Ликвидность: ${dex_info['liquidity']:.0f}\n"
         alerts.append(msg_part)
 
     if alerts:
-        message = f"🚨 <b>Разведчик: Малые монеты с ликвидностью!</b>\n"
+        message = f"🕵️‍♂️ <b>Донесение Агента 007</b>\n"
         message += f"📅 {datetime.now().strftime('%d.%m %H:%M')}\n\n"
+        message += "Сэр, обнаружены новые майнинговые монеты с рынком сбыта:\n\n"
         message += "\n".join(alerts) + "\n"
-        message += "⚠️ <i>Проверь вручную перед покупкой!</i>"
+        message += "⚠️ <i>Проверьте вручную перед запуском фермы, сэр!</i>"
         send_telegram_message(message)
     else:
-        message = f"🕵️ <b>Разведчик: Отчет</b>\n"
+        message = f"🕵️‍♂️ <b>Донесение Агента 007</b>\n"
         message += f"📅 {datetime.now().strftime('%d.%m %H:%M')}\n\n"
-        message += "Монет с малой капитализацией и хорошей ликвидностью не найдено.\n"
+        message += "Сэр, новых майнинговых монет с ликвидностью не обнаружено. Продолжаю наблюдение."
         send_telegram_message(message)
 else:
     print("Не удалось получить список монет.")
