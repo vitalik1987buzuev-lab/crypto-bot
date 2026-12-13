@@ -2,8 +2,8 @@ name: Crypto Scout Run
 
 on:
   schedule:
-    - cron: '15 * * * *' # Запуск каждый час в 15 минут (чтобы не совпадало с основным ботом)
-  workflow_dispatch: # Для ручного запуска
+    - cron: '15 * * * *'
+  workflow_dispatch:
 
 jobs:
   run-scout:
