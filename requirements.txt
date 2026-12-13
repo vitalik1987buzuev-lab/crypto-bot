@@ -1,5 +1,4 @@
 requests
 pandas
 yfinance
-feedparser
-nltk
+pandas-ta
