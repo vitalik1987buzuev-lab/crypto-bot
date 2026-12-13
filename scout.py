@@ -12,23 +12,37 @@ TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
 
 headers = {"X-CMC_PRO_API_KEY": CMC_API_KEY}
 
-# Минимальная ликвидность в долларах
 MIN_LIQUIDITY_USD = 5000 
 
 def get_new_cmc_listings():
-    """Получает новые монеты с CoinMarketCap"""
-    url = "https://pro-api.coinmarketcap.com/v1/cryptocurrency/listings/new"
-    params = {"start": "1", "limit": "20", "convert": "USD"}
+    """Получает монеты с маленькой капитализацией (только что вышедшие)"""
+    # Используем /latest вместо /new, так как /new платный
+    url = "https://pro-api.coinmarketcap.com/v1/cryptocurrency/listings/latest"
+    params = {
+        "start": "1", 
+        "limit": "100", # Берем топ-100
+        "convert": "USD",
+        "sort": "market_cap", 
+        "sort_dir": "asc" # Сортируем по возрастанию (сначала самые маленькие)
+    }
     try:
         response = requests.get(url, headers=headers, params=params)
         data = response.json()
+        
+        if data.get("status", {}).get("error_code") != 0:
+            print(f"Ошибка CMC: {data['status']['error_message']}")
+            return []
+
         candidates = []
         for coin in data.get("data", []):
-            candidates.append({
-                "symbol": coin["symbol"],
-                "name": coin["name"],
-                "price": coin["quote"]["USD"]["price"]
-            })
+            # Берем только те, у кого капитализация меньше 50 млн $ (новые/маленькие)
+            mcap = coin.get("quote", {}).get("USD", {}).get("market_cap", 0)
+            if 0 < mcap < 50000000:
+                candidates.append({
+                    "symbol": coin["symbol"],
+                    "name": coin["name"],
+                    "price": coin["quote"]["USD"]["price"]
+                })
         return candidates
     except Exception as e:
         print(f"Ошибка CMC: {e}")
@@ -73,7 +87,7 @@ new_coins = get_new_cmc_listings()
 alerts = []
 
 if new_coins:
-    print(f"Найдено {len(new_coins)} новых листингов. Проверяем ликвидность...")
+    print(f"Найдено {len(new_coins)} монет с малой капитализацией. Проверяем ликвидность...")
     
     for coin in new_coins:
         symbol = coin['symbol']
@@ -88,7 +102,7 @@ if new_coins:
             })
 
     if alerts:
-        message = f"🚨 <b>Разведчик: Новые монеты с ликвидностью!</b>\n"
+        message = f"🚨 <b>Разведчик: Малые монеты с ликвидностью!</b>\n"
         message += f"📅 {datetime.now().strftime('%d.%m %H:%M')}\n\n"
         
         for a in alerts:
@@ -101,12 +115,10 @@ if new_coins:
         print("Отправка уведомления...")
         send_telegram_message(message)
     else:
-        # Если ничего не нашли, все равно отправляем отчет
         message = f"🕵️ <b>Разведчик: Отчет</b>\n"
         message += f"📅 {datetime.now().strftime('%d.%m %H:%M')}\n\n"
-        message += "Новых монет с достаточной ликвидностью пока не найдено.\n"
-        message += "Бот продолжает мониторинг."
+        message += "Монет с малой капитализацией и хорошей ликвидностью не найдено.\n"
         print("Отправка отчета (ничего не найдено)...")
         send_telegram_message(message)
 else:
-    send_telegram_message("❌ Ошибка: не удалось получить новые листинги.")
+    print("Не удалось получить список монет.")
