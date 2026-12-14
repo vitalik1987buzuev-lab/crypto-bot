@@ -11,14 +11,13 @@ from tradingview_ta import TA_Handler, Interval
 
 warnings.filterwarnings('ignore')
 
-# Пытаемся скачать словарь для VADER
 try:
     nltk.data.find('sentiment/vader_lexicon.zip')
 except LookupError:
     try:
         nltk.download('vader_lexicon', quiet=True)
-    except Exception as e:
-        print(f"Не удалось скачать словарь VADER: {e}")
+    except Exception:
+        pass
 
 # --- НАСТРОЙКИ ---
 CMC_API_KEY = os.environ.get("CMC_API_KEY")
@@ -35,7 +34,7 @@ except Exception:
 
 def get_top_candidates():
     url = "https://pro-api.coinmarketcap.com/v1/cryptocurrency/listings/latest"
-    params = {"start": "1", "limit": "100", "convert": "USD", "sort": "market_cap", "sort_dir": "desc", "volume_24h_min": "10000000"}
+    params = {"start": "1", "limit": "250", "convert": "USD", "sort": "market_cap", "sort_dir": "desc", "volume_24h_min": "10000000"}
     try:
         response = requests.get(url, headers=headers, params=params)
         data = response.json()
@@ -64,45 +63,57 @@ def check_news_sentiment(symbol):
     except Exception:
         return False
 
-def analyze_technical(symbol):
+def analyze_coin_stage1(symbol):
+    """Быстрый анализ (только 1D тренд и RSI)"""
+    try:
+        ticker = yf.Ticker(f"{symbol}-USD")
+        hist_d = ticker.history(period="3mo", interval="1d")
+        if len(hist_d) < 50: return None 
+        
+        hist_d['SMA_50'] = ta.sma(hist_d['Close'], length=50)
+        hist_d['RSI'] = ta.rsi(hist_d['Close'], length=14)
+        
+        price = hist_d['Close'].iloc[-1]
+        rsi = hist_d['RSI'].iloc[-1]
+        trend_up = price > hist_d['SMA_50'].iloc[-1]
+        
+        return {"price": price, "rsi": rsi, "trend_up": trend_up}
+    except Exception:
+        return None
+
+def analyze_coin_stage2(symbol, signal_type):
+    """Глубокий анализ для прошедших 1 этап"""
     try:
         ticker = yf.Ticker(f"{symbol}-USD")
         
-        # 1. Дневной график (1D)
-        hist_d = ticker.history(period="3mo", interval="1d")
-        if len(hist_d) < 50: return None 
-        hist_d['SMA_50'] = ta.sma(hist_d['Close'], length=50)
-        trend_d = "📈 Вверх" if hist_d['Close'].iloc[-1] > hist_d['SMA_50'].iloc[-1] else "📉 Вниз"
-        
-        # 2. Часовой график (1H)
-        hist_h = ticker.history(period="1mo", interval="1h")
-        if len(hist_h) < 50: return None
-        hist_h['SMA_50'] = ta.sma(hist_h['Close'], length=50)
-        trend_h = "📈 Вверх" if hist_h['Close'].iloc[-1] > hist_h['SMA_50'].iloc[-1] else "📉 Вниз"
-        
-        # 3. 15-минутный график (15m)
+        # Проверка 15-минутки (для отскока важно, чтобы она уже развернулась)
         hist_m = ticker.history(period="5d", interval="15m")
-        if len(hist_m) < 50: return None
+        if len(hist_m) < 50: return False
         hist_m['SMA_50'] = ta.sma(hist_m['Close'], length=50)
-        trend_m = "📈 Вверх" if hist_m['Close'].iloc[-1] > hist_m['SMA_50'].iloc[-1] else "📉 Вниз"
+        trend_m_up = hist_m['Close'].iloc[-1] > hist_m['SMA_50'].iloc[-1]
+        
+        # Проверка часовика
+        hist_h = ticker.history(period="1mo", interval="1h")
+        if len(hist_h) < 50: return False
+        hist_h['SMA_50'] = ta.sma(hist_h['Close'], length=50)
+        trend_h_up = hist_h['Close'].iloc[-1] > hist_h['SMA_50'].iloc[-1]
 
-        # 4. RSI, VWAP, MACD (на дневном)
-        hist_d['RSI'] = ta.rsi(hist_d['Close'], length=14)
-        hist_d['VWAP'] = ta.vwap(high=hist_d['High'], low=hist_d['Low'], close=hist_d['Close'], volume=hist_d['Volume'])
-        macd_d = ta.macd(hist_d['Close'], fast=12, slow=26, signal=9)
-        
-        current_price = hist_d['Close'].iloc[-1]
-        macd_status = "🟢 Бычий" if macd_d['MACD_12_26_9'].iloc[-1] > macd_d['MACDs_12_26_9'].iloc[-1] else "🔴 Медвежий"
-        
-        return {
-            "rsi": round(hist_d['RSI'].iloc[-1], 1), 
-            "trend_d": trend_d, "trend_h": trend_h, "trend_m": trend_m,
-            "price": current_price, 
-            "vwap": "🟢 Выше VWAP" if current_price > hist_d['VWAP'].iloc[-1] else "🔴 Ниже VWAP",
-            "macd": macd_status
-        }
+        # Логика для "Трендовой" покупки
+        if signal_type == "trend":
+            if not trend_h_up or not trend_m_up: return False
+            
+            hist_d = ticker.history(period="3mo", interval="1d")
+            macd_d = ta.macd(hist_d['Close'], fast=12, slow=26, signal=9)
+            if macd_d['MACD_12_26_9'].iloc[-1] < macd_d['MACDs_12_26_9'].iloc[-1]: return False
+
+        # Логика для "Донной" покупки (отскок)
+        elif signal_type == "dip":
+            # Главное условие: 15-минутка должна развернуться вверх (отскок пошел)
+            if not trend_m_up: return False
+
+        return True
     except Exception:
-        return None
+        return False
 
 def send_msg(text):
     try:
@@ -112,56 +123,78 @@ def send_msg(text):
 
 # --- ОСНОВНАЯ ПРОГРАММА ---
 df_market = get_top_candidates()
-buy_list = []
-sell_list = [] # Список для продажи
+trend_candidates = []
+dip_candidates = []
+sell_list = []
 
 if not df_market.empty:
-    for _, row in df_market.head(15).iterrows():
-        tech = analyze_technical(row['symbol'])
-        if tech:
-            # --- ЛОГИКА ПОКУПКИ ---
-            if (tech['trend_d'] == "📈 Вверх" and 
-                tech['trend_h'] == "📈 Вверх" and 
-                tech['trend_m'] == "📈 Вверх" and
-                tech['rsi'] < 60 and 
-                "Бычий" in tech['macd']):
-                
-                if check_news_sentiment(row['symbol']): continue
-                
-                tv_rating = get_tradingview_rating(row['symbol'])
-                if tv_rating in ["SELL", "STRONG_SELL"]: continue
-                
-                buy_list.append({
-                    "symbol": row['symbol'], "price": tech['price'], "rsi": tech['rsi'],
-                    "tv": tv_rating if tv_rating else "N/A",
-                    "target": round(tech['price'] * 1.05, 4), "stop": round(tech['price'] * 0.97, 4),
-                })
+    print(f"Загружено {len(df_market)} монет. ЭТАП 1: Быстрый поиск...")
+    
+    for _, row in df_market.iterrows():
+        symbol = row['symbol']
+        data = analyze_coin_stage1(symbol)
+        if not data: continue
+        
+        # 1. Кандидаты на "Трендовую" покупку (вверх + RSI не перегрет)
+        if data['trend_up'] and data['rsi'] < 60:
+            trend_candidates.append({"symbol": symbol, "price": data['price'], "rsi": data['rsi'], "type": "trend"})
+        
+        # 2. Кандидаты на "Донную" покупку (сильно упали, RSI < 35)
+        elif not data['trend_up'] and data['rsi'] < 35:
+            dip_candidates.append({"symbol": symbol, "price": data['price'], "rsi": data['rsi'], "type": "dip"})
             
-            # --- ЛОГИКА ПРОДАЖИ ---
-            elif tech['rsi'] < 30 or (tech['trend_d'] == "📉 Вниз" and tech['rsi'] < 40):
-                 sell_list.append({"symbol": row['symbol'], "rsi": tech['rsi']})
+        # 3. Перекупленные (для продажи)
+        elif data['rsi'] > 70:
+            sell_list.append({"symbol": symbol, "rsi": data['rsi']})
 
-    # --- ФОРМИРУЕМ ОТЧЕТ ---
-    message = f"📊 <b>АНАЛИЗ РЫНКА</b> 📊\n📅 {datetime.now().strftime('%d.%m %H:%M')}\n\n"
+    print(f"Трендовых: {len(trend_candidates)}, Донных: {len(dip_candidates)}, Перекупленных: {len(sell_list)}")
+    
+    # ЭТАП 2: Берем по 15 лучших из каждой группы
+    final_candidates = trend_candidates[:15] + dip_candidates[:15]
+    buy_list = []
 
-    # Блок покупки
-    if buy_list:
-        message += f"🟢 <b>РЕКОМЕНДУЕТСЯ КУПИТЬ:</b>\n\n"
-        for coin in buy_list[:5]: 
+    for coin in final_candidates:
+        symbol = coin['symbol']
+        
+        if not analyze_coin_stage2(symbol, coin['type']): continue
+        if check_news_sentiment(symbol): continue
+        
+        tv_rating = get_tradingview_rating(symbol)
+        if tv_rating in ["SELL", "STRONG_SELL"]: continue
+        
+        coin['tv'] = tv_rating if tv_rating else "N/A"
+        coin['target'] = round(coin['price'] * 1.05, 4)
+        coin['stop'] = round(coin['price'] * 0.97, 4)
+        buy_list.append(coin)
+
+    # --- ФОРМИРОВАНИЕ ОТЧЕТА ---
+    message = f"📊 <b>ТОРГОВЫЙ АНАЛИЗ (250 монет)</b> 📊\n📅 {datetime.now().strftime('%d.%m %H:%M')}\n\n"
+    
+    trend_buys = [c for c in buy_list if c['type'] == 'trend']
+    dip_buys = [c for c in buy_list if c['type'] == 'dip']
+
+    if trend_buys:
+        message += f"🚀 <b>ПОКУПКА НА ПРОБОЕ (Тренд):</b>\n\n"
+        for coin in trend_buys[:3]: 
             message += f"🎯 <b>{coin['symbol']}</b> | Цена: ${coin['price']}\n"
             message += f"   🛑 Стоп: ${coin['stop']} | 🚀 Тейк: ${coin['target']}\n"
-            message += f"   📊 RSI: {coin['rsi']} | 📈 TV: {coin['tv']}\n\n"
-    else:
-        message += "⚪ <b>Сигналов на покупку нет.</b>\nВсе монеты в нисходящем тренде или перегреты.\n\n"
+            message += f"   📊 RSI: {round(coin['rsi'], 1)} | 📈 TV: {coin['tv']}\n\n"
 
-    # Блок продажи
+    if dip_buys:
+        message += f"🎣 <b>ПОКУПКА НА НИЗАХ (Отскок):</b>\n\n"
+        for coin in dip_buys[:3]: 
+            message += f"🎯 <b>{coin['symbol']}</b> | Цена: ${coin['price']}\n"
+            message += f"   🛑 Стоп: ${coin['stop']} | 🚀 Тейк: ${coin['target']}\n"
+            message += f"   📊 RSI: {round(coin['rsi'], 1)} | 📈 TV: {coin['tv']}\n\n"
+
+    if not trend_buys and not dip_buys:
+        message += "⚪ <b>Сигналов на покупку нет.</b>\nНи трендовые, ни донные монеты не прошли фильтры.\n\n"
+
     if sell_list:
-        message += "🔴 <b>ЛУЧШЕ ПРОДАВАТЬ (перепроданы):</b>\n"
+        message += "🔴 <b>ПРОДАЖА НА ВЕРХАХ (Перекуплены):</b>\n"
         for coin in sell_list[:5]:
-            message += f"   • {coin['symbol']} | RSI: {coin['rsi']}\n"
+            message += f"   • {coin['symbol']} | RSI: {round(coin['rsi'], 1)}\n"
         message += "\n"
-    else:
-        message += "⚪ Нет монет в зоне перепроданности.\n\n"
 
-    message += "⚠️ <i>Не является финансовой рекомендацией.</i>"
+    message += "⚠️ <i>Покупка на низах рискованна. Всегда ставьте стоп-лосс!</i>"
     send_msg(message)
