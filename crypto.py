@@ -11,7 +11,6 @@ from tradingview_ta import TA_Handler, Interval
 
 warnings.filterwarnings('ignore')
 
-# Пытаемся скачать словарь для VADER
 try:
     nltk.data.find('sentiment/vader_lexicon.zip')
 except LookupError:
@@ -42,12 +41,8 @@ def get_top_candidates():
         candidates = []
         for coin in data["data"]:
             if coin["symbol"] in BLACKLIST: continue
-            
             price = coin["quote"]["USD"]["price"]
-            # ФИЛЬТР СТЕЙБЛКОИНОВ: Если цена около 1 доллара - пропускаем
             if 0.95 <= price <= 1.05: continue
-            
-            # Округляем до 6 знаков для дешевых монет
             candidates.append({"symbol": coin["symbol"], "price": round(price, 6)})
         return pd.DataFrame(candidates)
     except Exception:
@@ -71,124 +66,94 @@ def check_news_sentiment(symbol):
         return False
 
 def analyze_coin_stage1(symbol):
-    """ЭТАП 1: Быстрый анализ (дневной тренд и RSI)"""
     try:
         ticker = yf.Ticker(f"{symbol}-USD")
         hist_d = ticker.history(period="3mo", interval="1d")
         if len(hist_d) < 50: return None 
-        
         hist_d['SMA_50'] = ta.sma(hist_d['Close'], length=50)
         hist_d['RSI'] = ta.rsi(hist_d['Close'], length=14)
-        
         price = hist_d['Close'].iloc[-1]
         rsi = hist_d['RSI'].iloc[-1]
-        
-        # ФИЛЬТР ГЛЮКОВ RSI: Если RSI > 90, это ошибка данных Yahoo Finance
         if rsi > 90: return None
-        
         trend_up = price > hist_d['SMA_50'].iloc[-1]
-        
         return {"price": price, "rsi": rsi, "trend_up": trend_up}
     except Exception:
         return None
 
 def analyze_coin_stage2(symbol, signal_type):
-    """ЭТАП 2: Глубокий анализ для прошедших 1 этап"""
     try:
         ticker = yf.Ticker(f"{symbol}-USD")
-        
-        # Проверка 15-минутки (для отскока важно, чтобы она уже развернулась)
         hist_m = ticker.history(period="5d", interval="15m")
         if len(hist_m) < 50: return False
         hist_m['SMA_50'] = ta.sma(hist_m['Close'], length=50)
         trend_m_up = hist_m['Close'].iloc[-1] > hist_m['SMA_50'].iloc[-1]
         
-        # Проверка часовика
         hist_h = ticker.history(period="1mo", interval="1h")
         if len(hist_h) < 50: return False
         hist_h['SMA_50'] = ta.sma(hist_h['Close'], length=50)
         trend_h_up = hist_h['Close'].iloc[-1] > hist_h['SMA_50'].iloc[-1]
 
-        # Логика для "Трендовой" покупки
         if signal_type == "trend":
             if not trend_h_up or not trend_m_up: return False
-            
             hist_d = ticker.history(period="3mo", interval="1d")
             macd_d = ta.macd(hist_d['Close'], fast=12, slow=26, signal=9)
             if macd_d['MACD_12_26_9'].iloc[-1] < macd_d['MACDs_12_26_9'].iloc[-1]: return False
-
-        # Логика для "Донной" покупки (отскок)
         elif signal_type == "dip":
-            # Главное условие: 15-минутка должна развернуться вверх (отскок пошел)
             if not trend_m_up: return False
-
         return True
     except Exception:
         return False
 
 def format_price(price):
-    """Форматирует цену в зависимости от ее размера (чтобы не было ошибок округления)"""
-    if price < 0.001:
-        return f"{price:.6f}"
-    elif price < 0.01:
-        return f"{price:.5f}"
-    elif price < 1:
-        return f"{price:.4f}"
-    else:
-        return f"{price:.2f}"
+    if price < 0.001: return f"{price:.6f}"
+    elif price < 0.01: return f"{price:.5f}"
+    elif price < 1: return f"{price:.4f}"
+    else: return f"{price:.2f}"
 
 def send_msg(text):
-    try:
-        requests.post(f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage", json={"chat_id": TELEGRAM_CHAT_ID, "text": text, "parse_mode": "HTML"})
-    except Exception:
-        pass
+    """Отправляет сообщение всем ID из списка"""
+    chat_ids = TELEGRAM_CHAT_ID.split(",")
+    for chat_id in chat_ids:
+        try:
+            requests.post(f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage", 
+                          json={"chat_id": chat_id.strip(), "text": text, "parse_mode": "HTML"})
+        except Exception as e:
+            print(f"Ошибка отправки для {chat_id}: {e}")
 
-# --- ОСНОВНАЯ ПРОГРАММА (ВОРОНКА) ---
+# --- ОСНОВНАЯ ПРОГРАММА ---
 df_market = get_top_candidates()
 trend_candidates = []
 dip_candidates = []
 sell_list = []
 
 if not df_market.empty:
-    print(f"Загружено {len(df_market)} монет. ЭТАП 1: Быстрый поиск...")
-    
     for _, row in df_market.iterrows():
         symbol = row['symbol']
         data = analyze_coin_stage1(symbol)
         if not data: continue
         
-        # 1. Кандидаты на "Трендовую" покупку (вверх + RSI не перегрет)
         if data['trend_up'] and data['rsi'] < 60:
             trend_candidates.append({"symbol": symbol, "price": data['price'], "rsi": data['rsi'], "type": "trend"})
-        
-        # 2. Кандидаты на "Донную" покупку (сильно упали, RSI < 35)
         elif not data['trend_up'] and data['rsi'] < 35:
             dip_candidates.append({"symbol": symbol, "price": data['price'], "rsi": data['rsi'], "type": "dip"})
-            
-        # 3. Перекупленные (для продажи)
         elif data['rsi'] > 70:
             sell_list.append({"symbol": symbol, "rsi": data['rsi']})
 
-    # ЭТАП 2: Берем по 15 лучших из каждой группы
     final_candidates = trend_candidates[:15] + dip_candidates[:15]
     buy_list = []
 
     for coin in final_candidates:
         symbol = coin['symbol']
-        
         if not analyze_coin_stage2(symbol, coin['type']): continue
         if check_news_sentiment(symbol): continue
-        
         tv_rating = get_tradingview_rating(symbol)
         if tv_rating in ["SELL", "STRONG_SELL"]: continue
         
         coin['tv'] = tv_rating if tv_rating else "N/A"
-        # Считаем стоп и тейк без сильного округления
         coin['target'] = coin['price'] * 1.05
         coin['stop'] = coin['price'] * 0.97
         buy_list.append(coin)
 
-    # --- ФОРМИРОВАНИЕ ОТЧЕТА ---
     message = f"📊 <b>ТОРГОВЫЙ АНАЛИЗ (250 монет)</b> 📊\n📅 {datetime.now().strftime('%d.%m %H:%M')}\n\n"
     
     trend_buys = [c for c in buy_list if c['type'] == 'trend']
