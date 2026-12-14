@@ -110,8 +110,22 @@ def format_price(price):
     elif price < 1: return f"{price:.4f}"
     else: return f"{price:.2f}"
 
+def get_rsi_text(rsi):
+    if rsi < 30: return "перепродано (возможен отскок)"
+    elif rsi < 40: return "близко к перепроданности"
+    elif rsi < 60: return "нейтрально (есть куда расти)"
+    elif rsi < 70: return "близко к перекупленности"
+    else: return "перекуплено (риск падения)"
+
+def get_tv_text(tv):
+    if tv == "BUY": return "покупка (подтверждает)"
+    elif tv == "STRONG_BUY": return "сильная покупка (подтверждает)"
+    elif tv == "SELL": return "продажа (не подтверждает)"
+    elif tv == "STRONG_SELL": return "сильная продажа (не подтверждает)"
+    elif tv == "NEUTRAL": return "нейтрально (не мешает)"
+    else: return "нет данных"
+
 def send_msg(text):
-    """Отправляет сообщение всем ID из списка"""
     chat_ids = TELEGRAM_CHAT_ID.split(",")
     for chat_id in chat_ids:
         try:
@@ -149,9 +163,16 @@ if not df_market.empty:
         tv_rating = get_tradingview_rating(symbol)
         if tv_rating in ["SELL", "STRONG_SELL"]: continue
         
+        current_price = coin['price']
+        entry_price = current_price * 0.995
+        stop_loss = entry_price * 0.97
+        take_profit = entry_price * 1.05
+        
+        coin['current_price'] = current_price
+        coin['entry_price'] = entry_price
+        coin['stop_loss'] = stop_loss
+        coin['take_profit'] = take_profit
         coin['tv'] = tv_rating if tv_rating else "N/A"
-        coin['target'] = coin['price'] * 1.05
-        coin['stop'] = coin['price'] * 0.97
         buy_list.append(coin)
 
     message = f"📊 <b>ТОРГОВЫЙ АНАЛИЗ (250 монет)</b> 📊\n📅 {datetime.now().strftime('%d.%m %H:%M')}\n\n"
@@ -162,16 +183,24 @@ if not df_market.empty:
     if trend_buys:
         message += f"🚀 <b>ПОКУПКА НА ПРОБОЕ (Тренд):</b>\n\n"
         for coin in trend_buys[:3]: 
-            message += f"🎯 <b>{coin['symbol']}</b> | Цена: ${format_price(coin['price'])}\n"
-            message += f"   🛑 Стоп: ${format_price(coin['stop'])} | 🚀 Тейк: ${format_price(coin['target'])}\n"
-            message += f"   📊 RSI: {round(coin['rsi'], 1)} | 📈 TV: {coin['tv']}\n\n"
+            message += f"🎯 <b>{coin['symbol']}</b>\n"
+            message += f"   💰 Текущая цена: ${format_price(coin['current_price'])}\n"
+            message += f"   🛒 Цена покупки (лимит): ${format_price(coin['entry_price'])}\n"
+            message += f"   🎯 Цена продажи (тейк): ${format_price(coin['take_profit'])}\n"
+            message += f"   🛑 Стоп-лосс (выход): ${format_price(coin['stop_loss'])}\n"
+            message += f"   📊 RSI: {round(coin['rsi'], 1)} — {get_rsi_text(coin['rsi'])}\n"
+            message += f"   📈 TradingView: {get_tv_text(coin['tv'])}\n\n"
 
     if dip_buys:
         message += f"🎣 <b>ПОКУПКА НА НИЗАХ (Отскок):</b>\n\n"
         for coin in dip_buys[:3]: 
-            message += f"🎯 <b>{coin['symbol']}</b> | Цена: ${format_price(coin['price'])}\n"
-            message += f"   🛑 Стоп: ${format_price(coin['stop'])} | 🚀 Тейк: ${format_price(coin['target'])}\n"
-            message += f"   📊 RSI: {round(coin['rsi'], 1)} | 📈 TV: {coin['tv']}\n\n"
+            message += f"🎯 <b>{coin['symbol']}</b>\n"
+            message += f"   💰 Текущая цена: ${format_price(coin['current_price'])}\n"
+            message += f"   🛒 Цена покупки (лимит): ${format_price(coin['entry_price'])}\n"
+            message += f"   🎯 Цена продажи (тейк): ${format_price(coin['take_profit'])}\n"
+            message += f"   🛑 Стоп-лосс (выход): ${format_price(coin['stop_loss'])}\n"
+            message += f"   📊 RSI: {round(coin['rsi'], 1)} — {get_rsi_text(coin['rsi'])}\n"
+            message += f"   📈 TradingView: {get_tv_text(coin['tv'])}\n\n"
 
     if not trend_buys and not dip_buys:
         message += "⚪ <b>Сигналов на покупку нет.</b>\nНи трендовые, ни донные монеты не прошли фильтры.\n\n"
@@ -179,7 +208,7 @@ if not df_market.empty:
     if sell_list:
         message += "🔴 <b>ПРОДАЖА НА ВЕРХАХ (Перекуплены):</b>\n"
         for coin in sell_list[:5]:
-            message += f"   • {coin['symbol']} | RSI: {round(coin['rsi'], 1)}\n"
+            message += f"   • {coin['symbol']} | RSI: {round(coin['rsi'], 1)} — {get_rsi_text(coin['rsi'])}\n"
         message += "\n"
 
     message += "⚠️ <i>Покупка на низах рискованна. Всегда ставьте стоп-лосс!</i>"
