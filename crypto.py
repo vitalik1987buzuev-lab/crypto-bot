@@ -11,6 +11,7 @@ from tradingview_ta import TA_Handler, Interval
 
 warnings.filterwarnings('ignore')
 
+# Пытаемся скачать словарь для VADER
 try:
     nltk.data.find('sentiment/vader_lexicon.zip')
 except LookupError:
@@ -41,7 +42,13 @@ def get_top_candidates():
         candidates = []
         for coin in data["data"]:
             if coin["symbol"] in BLACKLIST: continue
-            candidates.append({"symbol": coin["symbol"], "price": round(coin["quote"]["USD"]["price"], 4)})
+            
+            price = coin["quote"]["USD"]["price"]
+            # ФИЛЬТР СТЕЙБЛКОИНОВ: Если цена около 1 доллара - пропускаем
+            if 0.95 <= price <= 1.05: continue
+            
+            # Округляем до 6 знаков для дешевых монет
+            candidates.append({"symbol": coin["symbol"], "price": round(price, 6)})
         return pd.DataFrame(candidates)
     except Exception:
         return pd.DataFrame()
@@ -64,7 +71,7 @@ def check_news_sentiment(symbol):
         return False
 
 def analyze_coin_stage1(symbol):
-    """Быстрый анализ (только 1D тренд и RSI)"""
+    """ЭТАП 1: Быстрый анализ (дневной тренд и RSI)"""
     try:
         ticker = yf.Ticker(f"{symbol}-USD")
         hist_d = ticker.history(period="3mo", interval="1d")
@@ -75,6 +82,10 @@ def analyze_coin_stage1(symbol):
         
         price = hist_d['Close'].iloc[-1]
         rsi = hist_d['RSI'].iloc[-1]
+        
+        # ФИЛЬТР ГЛЮКОВ RSI: Если RSI > 90, это ошибка данных Yahoo Finance
+        if rsi > 90: return None
+        
         trend_up = price > hist_d['SMA_50'].iloc[-1]
         
         return {"price": price, "rsi": rsi, "trend_up": trend_up}
@@ -82,7 +93,7 @@ def analyze_coin_stage1(symbol):
         return None
 
 def analyze_coin_stage2(symbol, signal_type):
-    """Глубокий анализ для прошедших 1 этап"""
+    """ЭТАП 2: Глубокий анализ для прошедших 1 этап"""
     try:
         ticker = yf.Ticker(f"{symbol}-USD")
         
@@ -115,13 +126,24 @@ def analyze_coin_stage2(symbol, signal_type):
     except Exception:
         return False
 
+def format_price(price):
+    """Форматирует цену в зависимости от ее размера (чтобы не было ошибок округления)"""
+    if price < 0.001:
+        return f"{price:.6f}"
+    elif price < 0.01:
+        return f"{price:.5f}"
+    elif price < 1:
+        return f"{price:.4f}"
+    else:
+        return f"{price:.2f}"
+
 def send_msg(text):
     try:
         requests.post(f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage", json={"chat_id": TELEGRAM_CHAT_ID, "text": text, "parse_mode": "HTML"})
     except Exception:
         pass
 
-# --- ОСНОВНАЯ ПРОГРАММА ---
+# --- ОСНОВНАЯ ПРОГРАММА (ВОРОНКА) ---
 df_market = get_top_candidates()
 trend_candidates = []
 dip_candidates = []
@@ -147,8 +169,6 @@ if not df_market.empty:
         elif data['rsi'] > 70:
             sell_list.append({"symbol": symbol, "rsi": data['rsi']})
 
-    print(f"Трендовых: {len(trend_candidates)}, Донных: {len(dip_candidates)}, Перекупленных: {len(sell_list)}")
-    
     # ЭТАП 2: Берем по 15 лучших из каждой группы
     final_candidates = trend_candidates[:15] + dip_candidates[:15]
     buy_list = []
@@ -163,8 +183,9 @@ if not df_market.empty:
         if tv_rating in ["SELL", "STRONG_SELL"]: continue
         
         coin['tv'] = tv_rating if tv_rating else "N/A"
-        coin['target'] = round(coin['price'] * 1.05, 4)
-        coin['stop'] = round(coin['price'] * 0.97, 4)
+        # Считаем стоп и тейк без сильного округления
+        coin['target'] = coin['price'] * 1.05
+        coin['stop'] = coin['price'] * 0.97
         buy_list.append(coin)
 
     # --- ФОРМИРОВАНИЕ ОТЧЕТА ---
@@ -176,15 +197,15 @@ if not df_market.empty:
     if trend_buys:
         message += f"🚀 <b>ПОКУПКА НА ПРОБОЕ (Тренд):</b>\n\n"
         for coin in trend_buys[:3]: 
-            message += f"🎯 <b>{coin['symbol']}</b> | Цена: ${coin['price']}\n"
-            message += f"   🛑 Стоп: ${coin['stop']} | 🚀 Тейк: ${coin['target']}\n"
+            message += f"🎯 <b>{coin['symbol']}</b> | Цена: ${format_price(coin['price'])}\n"
+            message += f"   🛑 Стоп: ${format_price(coin['stop'])} | 🚀 Тейк: ${format_price(coin['target'])}\n"
             message += f"   📊 RSI: {round(coin['rsi'], 1)} | 📈 TV: {coin['tv']}\n\n"
 
     if dip_buys:
         message += f"🎣 <b>ПОКУПКА НА НИЗАХ (Отскок):</b>\n\n"
         for coin in dip_buys[:3]: 
-            message += f"🎯 <b>{coin['symbol']}</b> | Цена: ${coin['price']}\n"
-            message += f"   🛑 Стоп: ${coin['stop']} | 🚀 Тейк: ${coin['target']}\n"
+            message += f"🎯 <b>{coin['symbol']}</b> | Цена: ${format_price(coin['price'])}\n"
+            message += f"   🛑 Стоп: ${format_price(coin['stop'])} | 🚀 Тейк: ${format_price(coin['target'])}\n"
             message += f"   📊 RSI: {round(coin['rsi'], 1)} | 📈 TV: {coin['tv']}\n\n"
 
     if not trend_buys and not dip_buys:
@@ -198,3 +219,5 @@ if not df_market.empty:
 
     message += "⚠️ <i>Покупка на низах рискованна. Всегда ставьте стоп-лосс!</i>"
     send_msg(message)
+else:
+    send_msg("❌ Ошибка получения данных с CoinMarketCap.")
