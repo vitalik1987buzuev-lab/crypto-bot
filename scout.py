@@ -14,7 +14,6 @@ headers = {"X-CMC_PRO_API_KEY": CMC_API_KEY}
 MIN_LIQUIDITY_USD = 5000 
 
 def get_hot_coins():
-    """Ищет монеты с аномальным всплеском объема (как раньше)"""
     url = "https://pro-api.coinmarketcap.com/v1/cryptocurrency/listings/latest"
     params = {"start": "1", "limit": "200", "convert": "USD", "sort": "market_cap", "sort_dir": "asc"}
     try:
@@ -49,10 +48,14 @@ def check_dex_liquidity(symbol):
     return None
 
 def send_msg(text):
-    try:
-        requests.post(f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage", json={"chat_id": TELEGRAM_CHAT_ID, "text": text, "parse_mode": "HTML"})
-    except Exception:
-        pass
+    """Отправляет сообщение всем ID из списка"""
+    chat_ids = TELEGRAM_CHAT_ID.split(",")
+    for chat_id in chat_ids:
+        try:
+            requests.post(f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage", 
+                          json={"chat_id": chat_id.strip(), "text": text, "parse_mode": "HTML"})
+        except Exception as e:
+            print(f"Ошибка отправки для {chat_id}: {e}")
 
 # --- ОСНОВНАЯ ПРОГРАММА ---
 hot_coins = get_hot_coins()
