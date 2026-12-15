@@ -1,0 +1,30 @@
+name: Dip Hunter Run
+
+on:
+  schedule:
+    - cron: '30 * * * *'   # каждый час в 30 минут
+  workflow_dispatch:
+
+jobs:
+  run-dip-hunter:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests pandas yfinance pandas-ta-classic
+
+      - name: Run Dip Hunter
+        env:
+          CMC_API_KEY: ${{ secrets.CMC_API_KEY }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python dip_hunter.py
