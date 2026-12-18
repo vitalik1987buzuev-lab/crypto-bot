@@ -1,20 +1,60 @@
 {
-  "generated_at": "2026-12-18 09:37 UTC",
+  "generated_at": "2026-12-18 12:36 UTC",
   "items": [
     {
       "source": "Cointelegraph",
-      "title": "Ether reclaims No. 2 spot from USDT as Bitcoin slips below $45K",
-      "link": "https://cointelegraph.com/markets/ether-reclaims-usdt-largest-bitcoin-below",
-      "pub_date": "Fri, 18 Dec 2026 07:24:15 +0000",
-      "impact": 5,
-      "tag": "HIGH"
+      "title": "Aave weighs $53M treasury contribution to clear Kelp debt on Ethereum",
+      "link": "https://cointelegraph.com/news/aave-weighs-treasury-contribution-clear-kelp-exploit-debt",
+      "pub_date": "Fri, 18 Dec 2026 12:00:07 +0000",
+      "impact": 2,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Bitcoin developers unveil ‘Waystone’ to protect BTC from quantum theft",
+      "link": "https://cointelegraph.com/news/bitcoin-developers-controversial-quantum-security-plan-waystone",
+      "pub_date": "Fri, 18 Dec 2026 09:54:19 +0000",
+      "impact": 2,
+      "tag": "NORMAL"
     },
     {
       "source": "CoinDesk",
-      "title": "Bank of Japan lifts rates to 31-year high as global tightening picks up. Bitcoin barely budges.",
-      "link": "https://www.coindesk.com/markets/2026/12/18/bank-of-japan-lift-rates-to-31-year-high-as-global-tightening-continues-bitcoin-barely-budges",
-      "pub_date": "Fri, 18 Dec 2026 07:52:10 +0000",
-      "impact": 4,
+      "title": "Bitcoin’s year in summary: More pain, less gain",
+      "link": "https://www.coindesk.com/daybook-us/2026/12/18/bitcoin-s-year-in-summary-more-pain-less-gain",
+      "pub_date": "Fri, 18 Dec 2026 12:22:40 +0000",
+      "impact": 2,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "CoinDesk",
+      "title": "Live updates: Bitcoin slips to $44,000 as tech stocks hold most of Thursday’s gains",
+      "link": "https://www.coindesk.com/tech/2026/12/18/live-updates-bitcoin-slips-to-usd44-000-as-tech-stocks-hold-most-of-thursday-s-gains",
+      "pub_date": "Fri, 18 Dec 2026 10:37:46 +0000",
+      "impact": 2,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "Decrypt",
+      "title": "Bitcoin Developers Drop 'Tripwire' in Revised Quantum-Era Upgrade Plan Dubbed 'Waystone'",
+      "link": "https://decrypt.co/385362/bitcoin-developers-drop-tripwire-in-revised-quantum-era-upgrade-plan-dubbed-waystone",
+      "pub_date": "Fri, 18 Dec 2026 11:40:30 +0000",
+      "impact": 2,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "OKX credits regulated derivatives for its European volume surge",
+      "link": "https://cointelegraph.com/news/perps-okx-22x-surge-europe-2026",
+      "pub_date": "Fri, 18 Dec 2026 11:03:17 +0000",
+      "impact": 0,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "Decrypt",
+      "title": "Lutnick Expects Indictment 'Very Soon' for Alice Huang, Woman at Center of Nvidia Scandal",
+      "link": "https://decrypt.co/385359/lutnick-expects-indictment-very-soon-for-alice-huang-woman-at-center-of-nvidia-scandal",
+      "pub_date": "Fri, 18 Dec 2026 10:31:02 +0000",
+      "impact": 0,
       "tag": "NORMAL"
     }
   ]
