@@ -1,44 +1,28 @@
 {
-  "generated_at": "2026-12-18 15:29 UTC",
+  "generated_at": "2026-12-18 18:31 UTC",
   "items": [
     {
-      "source": "Cointelegraph",
-      "title": "Bitget secures Dubai license for spot and margin crypto trading",
-      "link": "https://cointelegraph.com/news/bitget-receives-full-vasp-license-dubais-vara",
-      "pub_date": "Fri, 18 Dec 2026 14:35:31 +0000",
-      "impact": 3,
-      "tag": "NORMAL"
+      "source": "Decrypt",
+      "title": "Coinbase Drops Identity Verification Provider After Customer Data Breach",
+      "link": "https://decrypt.co/385389/coinbase-drops-identity-verification-provider-customer-data-breach",
+      "pub_date": "Fri, 18 Dec 2026 17:52:03 +0000",
+      "impact": 4,
+      "tag": "RISK"
     },
     {
-      "source": "Decrypt",
-      "title": "Why Bitcoin's $40K Zone Is 'A Level to Watch Rather Than a Line to Defend'",
-      "link": "https://decrypt.co/385365/why-bitcoins-40k-zone-is-a-level-to-watch-rather-than-a-line-to-defend",
-      "pub_date": "Fri, 18 Dec 2026 12:55:58 +0000",
+      "source": "Cointelegraph",
+      "title": "Bitcoin reclaims $45K as Japan raises interest rates to 31-year high",
+      "link": "https://cointelegraph.com/markets/bitcoin-reclaims-45k-japan-raises-interest-rates-31-year-high",
+      "pub_date": "Fri, 18 Dec 2026 17:40:44 +0000",
       "impact": 2,
       "tag": "NORMAL"
     },
     {
-      "source": "Cointelegraph",
-      "title": "World Liberty Financial agrees to pay $36.5K in Justin Sun legal costs",
-      "link": "https://cointelegraph.com/news/world-liberty-pay-365k-justin-sun-legal-fees",
-      "pub_date": "Fri, 18 Dec 2026 13:51:47 +0000",
-      "impact": 0,
-      "tag": "NORMAL"
-    },
-    {
       "source": "Decrypt",
-      "title": "North Korean Hackers Posed as Crypto Firm 'CITA Lab' to Target DevOps Staff: FBI",
-      "link": "https://decrypt.co/385371/north-korean-hackers-posed-as-crypto-firm-cita-lab-to-target-devops-staff-fbi",
-      "pub_date": "Fri, 18 Dec 2026 13:18:36 +0000",
-      "impact": 0,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "Decrypt",
-      "title": "Morning Minute: Anthropic Offers $100M to Test Claude’s Biology Ideas",
-      "link": "https://decrypt.co/385368/morning-minute-anthropic-offers-100m-to-test-claudes-biology-ideas",
-      "pub_date": "Fri, 18 Dec 2026 13:07:43 +0000",
-      "impact": 0,
+      "title": "Bitcoin Whale Moves $23 Million in BTC After 15 Years of Dormancy",
+      "link": "https://decrypt.co/385375/bitcoin-whale-moves-23-million-btc-15-years-dormancy",
+      "pub_date": "Fri, 18 Dec 2026 17:08:44 +0000",
+      "impact": 2,
       "tag": "NORMAL"
     }
   ]
