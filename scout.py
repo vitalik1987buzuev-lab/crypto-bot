@@ -1,79 +1,199 @@
-import requests
-import warnings
 import os
+import html
+import logging
+import requests
 from datetime import datetime
 
-warnings.filterwarnings('ignore')
+# Настройка логирования вместо подавления всех ошибок
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s"
+)
 
 # --- НАСТРОЙКИ ---
 CMC_API_KEY = os.environ.get("CMC_API_KEY")
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
-TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
+TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
 
-headers = {"X-CMC_PRO_API_KEY": CMC_API_KEY}
-MIN_LIQUIDITY_USD = 5000 
+MIN_LIQUIDITY_USD = 5000
+REQUEST_TIMEOUT = 15
 
-def get_hot_coins():
-    url = "https://pro-api.coinmarketcap.com/v1/cryptocurrency/listings/latest"
-    params = {"start": "1", "limit": "200", "convert": "USD", "sort": "market_cap", "sort_dir": "asc"}
-    try:
-        data = requests.get(url, headers=headers, params=params).json()
-        hot_coins = []
-        for coin in data.get("data", []):
-            mcap = coin.get("quote", {}).get("USD", {}).get("market_cap", 0)
-            volume = coin.get("quote", {}).get("USD", {}).get("volume_24h", 0)
-            if 1000000 < mcap < 100000000 and (volume > mcap or volume > 10000000):
-                hot_coins.append({"symbol": coin["symbol"], "price": coin["quote"]["USD"]["price"], "volume": volume})
-        return sorted(hot_coins, key=lambda x: x['volume'], reverse=True)[:5]
-    except Exception:
+# Используем сессию для переиспользования TCP-соединений (ускоряет работу)
+session = requests.Session()
+session.headers.update({"User-Agent": "Agent007-CryptoBot/1.0"})
+
+
+def format_price(price: float) -> str:
+    """Красиво форматирует даже очень дешевые монеты"""
+    if price >= 1:
+        return f"${price:,.2f}"
+    elif price >= 0.0001:
+        return f"${price:.6f}"
+    return f"${price:.8f}"
+
+
+def get_hot_coins() -> list:
+    if not CMC_API_KEY:
+        logging.error("Не задан CMC_API_KEY!")
         return []
 
-def check_mining_info(symbol):
+    url = "https://pro-api.coinmarketcap.com/v1/cryptocurrency/listings/latest"
+    # Сортируем по объему торгов за 24ч, чтобы сразу получать активные монеты
+    params = {
+        "start": "1",
+        "limit": "300",
+        "convert": "USD",
+        "sort": "volume_24h",
+        "sort_dir": "desc"
+    }
+    headers = {"X-CMC_PRO_API_KEY": CMC_API_KEY}
+
     try:
-        data = requests.get(f"https://api.minerstat.com/v2/coins?list={symbol}", timeout=10).json()
-        if data and len(data) > 0 and data[0].get("algorithm") not in ["N/A", "None", None]:
-            return {"algorithm": data[0].get("algorithm")}
-    except Exception:
-        pass
+        resp = session.get(url, headers=headers, params=params, timeout=REQUEST_TIMEOUT)
+        resp.raise_for_status()
+        data = resp.json()
+
+        hot_coins = []
+        for coin in data.get("data", []):
+            quote = coin.get("quote", {}).get("USD", {})
+            mcap = quote.get("market_cap") or 0
+            volume = quote.get("volume_24h") or 0
+            price = quote.get("price") or 0
+
+            if 1_000_000 < mcap < 100_000_000 and (volume > mcap or volume > 10_000_000):
+                hot_coins.append({
+                    "symbol": coin["symbol"],
+                    "name": coin["name"],
+                    "price": price,
+                    "volume": volume,
+                    "mcap": mcap
+                })
+
+        return sorted(hot_coins, key=lambda x: x["volume"], reverse=True)[:10]
+
+    except requests.RequestException as e:
+        logging.error(f"Ошибка запроса к CoinMarketCap: {e}")
+        return []
+
+
+def check_mining_info(symbol: str) -> dict | None:
+    try:
+        resp = session.get(
+            f"https://api.minerstat.com/v2/coins?list={symbol}",
+            timeout=REQUEST_TIMEOUT
+        )
+        resp.raise_for_status()
+        data = resp.json()
+
+        if data and isinstance(data, list):
+            algo = data[0].get("algorithm")
+            if algo and algo not in ("N/A", "None"):
+                return {"algorithm": algo}
+    except requests.RequestException as e:
+        logging.warning(f"Ошибка Minerstat для {symbol}: {e}")
     return None
 
-def check_dex_liquidity(symbol):
+
+def check_dex_liquidity(symbol: str) -> dict | None:
     try:
-        data = requests.get(f"https://api.dexpaprika.com/search?query={symbol}", timeout=10).json()
-        tokens = data.get("tokens", [])
-        if tokens and tokens[0].get("liquidity_usd", 0) >= MIN_LIQUIDITY_USD:
-            return {"network": tokens[0].get("network") or "DEX", "liquidity": tokens[0].get("liquidity_usd", 0)}
-    except Exception:
-        pass
+        resp = session.get(
+            "https://api.dexpaprika.com/search",
+            params={"query": symbol},
+            timeout=REQUEST_TIMEOUT
+        )
+        resp.raise_for_status()
+        tokens = resp.json().get("tokens", [])
+
+        # Фильтруем только точные совпадения по тикеру, а не первый попавшийся токен
+        exact_matches = [
+            t for t in tokens
+            if t.get("symbol", "").upper() == symbol.upper()
+            and (t.get("liquidity_usd") or 0) >= MIN_LIQUIDITY_USD
+        ]
+
+        if exact_matches:
+            # Берем пул с самой высокой ликвидностью
+            best_token = max(exact_matches, key=lambda x: x.get("liquidity_usd", 0))
+            return {
+                "network": best_token.get("network") or "DEX",
+                "liquidity": best_token.get("liquidity_usd", 0)
+            }
+    except requests.RequestException as e:
+        logging.warning(f"Ошибка DexPaprika для {symbol}: {e}")
     return None
 
-def send_msg(text):
+
+def send_msg(text: str) -> None:
     """Отправляет сообщение всем ID из списка"""
-    chat_ids = TELEGRAM_CHAT_ID.split(",")
+    if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
+        logging.error("Не заданы TELEGRAM_TOKEN или TELEGRAM_CHAT_ID!")
+        return
+
+    chat_ids = [cid.strip() for cid in TELEGRAM_CHAT_ID.split(",") if cid.strip()]
+    url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
+
     for chat_id in chat_ids:
         try:
-            requests.post(f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage", 
-                          json={"chat_id": chat_id.strip(), "text": text, "parse_mode": "HTML"})
-        except Exception as e:
-            print(f"Ошибка отправки для {chat_id}: {e}")
+            resp = session.post(
+                url,
+                json={"chat_id": chat_id, "text": text, "parse_mode": "HTML"},
+                timeout=REQUEST_TIMEOUT
+            )
+            resp.raise_for_status()
+            logging.info(f"Сообщение успешно отправлено в чат {chat_id}")
+        except requests.RequestException as e:
+            logging.error(f"Ошибка отправки в Telegram для {chat_id}: {e}")
 
-# --- ОСНОВНАЯ ПРОГРАММА ---
-hot_coins = get_hot_coins()
-alerts = []
 
-if hot_coins:
+def main():
+    logging.info("Запуск сканирования рынка...")
+    hot_coins = get_hot_coins()
+    alerts = []
+
     for coin in hot_coins:
-        mining_info = check_mining_info(coin['symbol'])
-        if not mining_info: continue
-        dex_info = check_dex_liquidity(coin['symbol'])
-        if not dex_info: continue
-        
-        alerts.append(f"🔍 <b>Цель:</b> {coin['symbol']} (${coin['price']})\n   📊 Объем: ${coin['volume']:,.0f}\n   ⛏️ Алгоритм: {mining_info['algorithm']}\n   💧 Ликвидность: ${dex_info['liquidity']:,.0f} ({dex_info['network']})\n")
+        symbol = coin["symbol"]
+        mining_info = check_mining_info(symbol)
+        if not mining_info:
+            continue
+
+        dex_info = check_dex_liquidity(symbol)
+        if not dex_info:
+            continue
+
+        # Экранируем спецсимволы для безопасности HTML-разметки
+        safe_symbol = html.escape(symbol)
+        safe_algo = html.escape(str(mining_info["algorithm"]))
+        safe_network = html.escape(str(dex_info["network"]))
+
+        alerts.append(
+            f"🔍 <b>Цель:</b> {safe_symbol} ({format_price(coin['price'])})\n"
+            f"   📊 Объем 24ч: ${coin['volume']:,.0f}\n"
+            f"   ⛏️ Алгоритм: {safe_algo}\n"
+            f"   💧 Ликвидность: ${dex_info['liquidity']:,.0f} ({safe_network})\n"
+        )
+
+    now_str = datetime.now().strftime("%d.%m %H:%M")
 
     if alerts:
-        message = f"🕵️‍♂️ <b>СЕКРЕТНОЕ ДОНЕСЕНИЕ АГЕНТА 007</b> 🕵️‍♂️\n📅 {datetime.now().strftime('%d.%m %H:%M')}\n\nСэр, обнаружен приток капитала в майнинговые монеты:\n\n" + "\n".join(alerts) + "\n⚠️ <i>Проверьте графики перед запуском фермы, сэр!</i>"
+        message = (
+            f"🕵️‍♂️ <b>СЕКРЕТНОЕ ДОНЕСЕНИЕ АГЕНТА 007</b> 🕵️‍♂️\n"
+            f"📅 {now_str}\n\n"
+            f"Сэр, обнаружен приток капитала в майнинговые монеты:\n\n"
+            + "\n".join(alerts)
+            + "\n⚠️ <i>Проверьте графики перед запуском фермы, сэр!</i>"
+        )
         send_msg(message)
+    elif hot_coins:
+        send_msg(
+            f"🕵️‍♂️ <b>АГЕНТ 007</b> ({now_str})\n"
+            f"Сэр, всплесков объема на майнинговых монетах не зафиксировано. Продолжаю наблюдение."
+        )
     else:
-        send_msg(f"🕵️‍♂️ <b>АГЕНТ 007</b>\nСэр, всплесков объема на майнинговых монетах не зафиксировано. Продолжаю наблюдение.")
-else:
-    send_msg(f"🕵️‍♂️ <b>АГЕНТ 007</b>\nСэр, на рынке тихо, аномалий не обнаружено.")
+        send_msg(
+            f"🕵️‍♂️ <b>АГЕНТ 007</b> ({now_str})\n"
+            f"Сэр, на рынке тихо, аномалий не обнаружено."
+        )
+
+
+if __name__ == "__main__":
+    main()
