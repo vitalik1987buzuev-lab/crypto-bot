@@ -50,7 +50,7 @@ FALLBACK_COINS = [
 ]
 
 session = requests.Session()
-session.headers.update({"User-Agent": "gh-crypto-scanner/4.1"})
+session.headers.update({"User-Agent": "gh-crypto-scanner/4.2"})
 
 
 def fmt_price(p: float) -> str:
@@ -280,11 +280,11 @@ def score_from_metrics(sym: str, name: str, d1: dict, btc_ret_7d: float, btc_bul
     score_val = round(max(0.0, min(100.0, score)), 1)
 
     if score_val >= 65 and d1["rsi"] <= 76:
-        rocket_text = "🚀 Скоро может рвануть вверх"
+        rocket_text = "📈 Вырастет"
     elif score_val >= 45:
-        rocket_text = "🟡 Возможен разгон (нужен объём)"
+        rocket_text = "⏸️ Нейтрально"
     else:
-        rocket_text = "🔴 Слабый импульс / риск падения"
+        rocket_text = "📉 Риск падения"
 
     atr = max(d1["atr"], d1["price"] * 0.015)
     entry = d1["price"]
