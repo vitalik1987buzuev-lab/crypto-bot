@@ -1,84 +1,68 @@
 {
-  "generated_at": "2026-12-18 06:39 UTC",
+  "generated_at": "2026-12-18 06:41 UTC",
   "items": [
     {
       "source": "Decrypt",
-      "title": "Brazil’s Mercado Bitcoin Reopens Crypto Withdrawals Six Weeks After Hack",
-      "link": "https://decrypt.co/385319/brazil-mercado-bitcoin-reopens-crypto-withdrawals-six-weeks-after-hack",
-      "pub_date": "Thu, 17 Dec 2026 20:05:41 +0000",
-      "impact": 8,
-      "tag": "RISK"
+      "title": "Jack Dorsey's Block to Pay Nearly $1 Billion Over Cash App's Money-Laundering Failures",
+      "link": "https://decrypt.co/385348/jack-dorsey-block-pay-nearly-1-billion-cash-app-money-laundering-failures",
+      "pub_date": "Thu, 17 Dec 2026 22:41:13 +0000",
+      "impact": 2,
+      "tag": "NORMAL"
     },
     {
       "source": "Decrypt",
-      "title": "Ledger Customer Data Exposed Again, This Time Through Bitcoin Wallet Maker’s Reviews Vendor",
-      "link": "https://decrypt.co/385337/ledger-customer-data-exposed-bitcoin-wallet-yotpo-breach",
-      "pub_date": "Thu, 17 Dec 2026 22:59:41 +0000",
-      "impact": 6,
-      "tag": "RISK"
+      "title": "Bitcoin Bounces But Fear Index Stays Low: Is a Double Bottom Forming?",
+      "link": "https://decrypt.co/385303/bitcoin-bounces-fear-index-double-bottom-forming",
+      "pub_date": "Thu, 17 Dec 2026 18:01:58 +0000",
+      "impact": 2,
+      "tag": "NORMAL"
     },
     {
       "source": "Cointelegraph",
-      "title": "Here’s what happened in crypto today",
-      "link": "https://cointelegraph.com/news/what-happened-in-crypto-today",
-      "pub_date": "Fri, 18 Dec 2026 06:00:00 +0000",
-      "impact": 5,
-      "tag": "HIGH"
+      "title": "Coinbase joins OKX in offering retail perpetual futures in Australia",
+      "link": "https://cointelegraph.com/news/coinbase-joins-okx-in-offering-retail-perpetual-futures-in-australia",
+      "pub_date": "Fri, 18 Dec 2026 01:45:14 +0000",
+      "impact": 0,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "North Korean hackers’ record $8B haul, AI IPOs could hit crypto: Asia Express",
+      "link": "https://cointelegraph.com/magazine/north-korean-hackers-record-8b-haul-ai-ipos-could-hit-crypto-hodlers-digest",
+      "pub_date": "Thu, 17 Dec 2026 22:02:28 +0000",
+      "impact": 0,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "CoinDesk",
+      "title": "Cash App builder Block to pay $1 billion to settle Bank Secrecy Act violations",
+      "link": "https://www.coindesk.com/policy/2026/12/17/cash-app-builder-block-to-pay-usd1-billion-to-settle-bank-secrecy-act-violations",
+      "pub_date": "Thu, 17 Dec 2026 21:47:02 +0000",
+      "impact": 0,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "CoinDesk",
+      "title": "Crypto for Advisors: Payments, trust and AI: the year in digital assets",
+      "link": "https://www.coindesk.com/coindesk-indices/2026/12/17/crypto-for-advisors-payments-trust-and-ai-the-year-in-digital-assets",
+      "pub_date": "Thu, 17 Dec 2026 16:11:38 +0000",
+      "impact": 0,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "CoinDesk",
+      "title": "EU cuts off Kyrgyzstan’s entire crypto sector in latest Russia sanctions package",
+      "link": "https://www.coindesk.com/policy/2026/12/17/eu-cuts-off-kyrgyzstan-s-entire-crypto-sector-in-latest-russia-sanctions-package",
+      "pub_date": "Thu, 17 Dec 2026 16:09:17 +0000",
+      "impact": 0,
+      "tag": "NORMAL"
     },
     {
       "source": "Decrypt",
-      "title": "The SEC Just Blessed DeFi Lending—Without Writing a Rule",
-      "link": "https://decrypt.co/385310/sec-just-blessed-defi-lending-without-writing-rule",
-      "pub_date": "Thu, 17 Dec 2026 18:46:03 +0000",
-      "impact": 3,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "Cointelegraph",
-      "title": "Crypto firms make case for flexibility in Ethereum’s quantum upgrade",
-      "link": "https://cointelegraph.com/news/crypto-firms-make-case-for-flexibility-in-ethereums-quantum-upgrade",
-      "pub_date": "Fri, 18 Dec 2026 04:43:46 +0000",
-      "impact": 2,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "Cointelegraph",
-      "title": "Block agrees to $964M penalty over Cash App anti-money laundering failures",
-      "link": "https://cointelegraph.com/news/block-agrees-to-964m-penalty-over-cash-app-anti-money-laundering-failures",
-      "pub_date": "Fri, 18 Dec 2026 00:18:02 +0000",
-      "impact": 2,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "Cointelegraph",
-      "title": "Base forms quantum security group with Coinbase, Ledger and Uniswap",
-      "link": "https://cointelegraph.com/news/base-forms-quantum-security-group-with-coinbase-ledger-and-uniswap",
-      "pub_date": "Thu, 17 Dec 2026 21:44:08 +0000",
-      "impact": 2,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "CoinDesk",
-      "title": "Bitcoin developers pitch 'Waystone' to guard against quantum computers",
-      "link": "https://www.coindesk.com/tech/2026/12/18/bitcoin-developers-pitch-waystone-to-guard-against-quantum-computers",
-      "pub_date": "Fri, 18 Dec 2026 05:30:56 +0000",
-      "impact": 2,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "CoinDesk",
-      "title": "UBS joins stablecoin reserve race with new fund, plans tokenized shares for 2027",
-      "link": "https://www.coindesk.com/business/2026/12/17/ubs-joins-stablecoin-reserve-race-with-new-fund-plans-tokenized-shares-for-2027",
-      "pub_date": "Thu, 17 Dec 2026 20:44:33 +0000",
-      "impact": 2,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "CoinDesk",
-      "title": "Coinbase’s Base enlists Aave, Uniswap and 31 others to prepare for quantum threats",
-      "link": "https://www.coindesk.com/tech/2026/12/17/coinbase-s-base-enlists-aave-uniswap-and-31-others-to-prepare-for-quantum-threats",
-      "pub_date": "Thu, 17 Dec 2026 18:00:00 +0000",
-      "impact": 2,
+      "title": "Senate Panel Threatens to Compel Nvidia’s Board Chair to Testify Over AI Chip Exports to China",
+      "link": "https://decrypt.co/385333/senate-panel-threatens-nvidia-board-testify-ai-chip-exports-china",
+      "pub_date": "Thu, 17 Dec 2026 21:35:52 +0000",
+      "impact": 0,
       "tag": "NORMAL"
     }
   ]
