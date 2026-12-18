@@ -1,68 +1,20 @@
 {
-  "generated_at": "2026-12-18 06:41 UTC",
+  "generated_at": "2026-12-18 09:37 UTC",
   "items": [
     {
-      "source": "Decrypt",
-      "title": "Jack Dorsey's Block to Pay Nearly $1 Billion Over Cash App's Money-Laundering Failures",
-      "link": "https://decrypt.co/385348/jack-dorsey-block-pay-nearly-1-billion-cash-app-money-laundering-failures",
-      "pub_date": "Thu, 17 Dec 2026 22:41:13 +0000",
-      "impact": 2,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "Decrypt",
-      "title": "Bitcoin Bounces But Fear Index Stays Low: Is a Double Bottom Forming?",
-      "link": "https://decrypt.co/385303/bitcoin-bounces-fear-index-double-bottom-forming",
-      "pub_date": "Thu, 17 Dec 2026 18:01:58 +0000",
-      "impact": 2,
-      "tag": "NORMAL"
-    },
-    {
       "source": "Cointelegraph",
-      "title": "Coinbase joins OKX in offering retail perpetual futures in Australia",
-      "link": "https://cointelegraph.com/news/coinbase-joins-okx-in-offering-retail-perpetual-futures-in-australia",
-      "pub_date": "Fri, 18 Dec 2026 01:45:14 +0000",
-      "impact": 0,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "Cointelegraph",
-      "title": "North Korean hackers’ record $8B haul, AI IPOs could hit crypto: Asia Express",
-      "link": "https://cointelegraph.com/magazine/north-korean-hackers-record-8b-haul-ai-ipos-could-hit-crypto-hodlers-digest",
-      "pub_date": "Thu, 17 Dec 2026 22:02:28 +0000",
-      "impact": 0,
-      "tag": "NORMAL"
+      "title": "Ether reclaims No. 2 spot from USDT as Bitcoin slips below $45K",
+      "link": "https://cointelegraph.com/markets/ether-reclaims-usdt-largest-bitcoin-below",
+      "pub_date": "Fri, 18 Dec 2026 07:24:15 +0000",
+      "impact": 5,
+      "tag": "HIGH"
     },
     {
       "source": "CoinDesk",
-      "title": "Cash App builder Block to pay $1 billion to settle Bank Secrecy Act violations",
-      "link": "https://www.coindesk.com/policy/2026/12/17/cash-app-builder-block-to-pay-usd1-billion-to-settle-bank-secrecy-act-violations",
-      "pub_date": "Thu, 17 Dec 2026 21:47:02 +0000",
-      "impact": 0,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "CoinDesk",
-      "title": "Crypto for Advisors: Payments, trust and AI: the year in digital assets",
-      "link": "https://www.coindesk.com/coindesk-indices/2026/12/17/crypto-for-advisors-payments-trust-and-ai-the-year-in-digital-assets",
-      "pub_date": "Thu, 17 Dec 2026 16:11:38 +0000",
-      "impact": 0,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "CoinDesk",
-      "title": "EU cuts off Kyrgyzstan’s entire crypto sector in latest Russia sanctions package",
-      "link": "https://www.coindesk.com/policy/2026/12/17/eu-cuts-off-kyrgyzstan-s-entire-crypto-sector-in-latest-russia-sanctions-package",
-      "pub_date": "Thu, 17 Dec 2026 16:09:17 +0000",
-      "impact": 0,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "Decrypt",
-      "title": "Senate Panel Threatens to Compel Nvidia’s Board Chair to Testify Over AI Chip Exports to China",
-      "link": "https://decrypt.co/385333/senate-panel-threatens-nvidia-board-testify-ai-chip-exports-china",
-      "pub_date": "Thu, 17 Dec 2026 21:35:52 +0000",
-      "impact": 0,
+      "title": "Bank of Japan lifts rates to 31-year high as global tightening picks up. Bitcoin barely budges.",
+      "link": "https://www.coindesk.com/markets/2026/12/18/bank-of-japan-lift-rates-to-31-year-high-as-global-tightening-continues-bitcoin-barely-budges",
+      "pub_date": "Fri, 18 Dec 2026 07:52:10 +0000",
+      "impact": 4,
       "tag": "NORMAL"
     }
   ]
