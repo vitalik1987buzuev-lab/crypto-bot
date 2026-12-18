@@ -19,7 +19,7 @@ CMC_API_KEY = os.environ.get("CMC_API_KEY", "").strip()
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN", "").strip()
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 TOP_N = int(os.environ.get("TOP_N", "40"))
-MAX_SIGNALS = int(os.environ.get("MAX_SIGNALS", "12"))
+MAX_SIGNALS = int(os.environ.get("MAX_SIGNALS", "10"))
 REQUEST_TIMEOUT = 15
 
 BINANCE_HOSTS = [
@@ -50,7 +50,7 @@ FALLBACK_COINS = [
 ]
 
 session = requests.Session()
-session.headers.update({"User-Agent": "gh-crypto-scanner/4.0"})
+session.headers.update({"User-Agent": "gh-crypto-scanner/4.1"})
 
 
 def fmt_price(p: float) -> str:
@@ -61,6 +61,18 @@ def fmt_price(p: float) -> str:
     if p < 1:
         return f"{p:.4f}"
     return f"{p:.2f}"
+
+
+def describe_rsi(rsi: float) -> str:
+    if rsi < 30:
+        return "сильно перепродана (возможен отскок)"
+    if rsi < 45:
+        return "ниже нормы (зона набора)"
+    if rsi <= 68:
+        return "рабочий импульс (есть запас хода)"
+    if rsi <= 78:
+        return "почти перекуплена (осторожно)"
+    return "перегрета (высокий риск отката)"
 
 
 def get_cmc_universe(limit: int = 150) -> list[dict]:
@@ -230,57 +242,79 @@ def score_from_metrics(sym: str, name: str, d1: dict, btc_ret_7d: float, btc_bul
     rs_7d = d1["ret_7d"] - btc_ret_7d
     rs_30d = d1["ret_30d"] - btc_ret_7d
 
+    is_green = (d1["ret_7d"] >= 0 and d1["price"] >= d1["ema50"]) or (rs_7d > 3 and d1["ret_7d"] > -2)
+    color_emoji = "🟢" if is_green else "🔴"
+    color_label = "ЗЕЛЁНАЯ" if is_green else "КРАСНАЯ"
+
     if d1["price"] > d1["ema20"] > d1["ema50"]:
         score += 20
-        reasons.append("EMA20>50")
+        reasons.append("тренд вверх")
     if d1["price"] > d1["ema200"]:
         score += 15
-        reasons.append(">EMA200")
+        reasons.append("выше EMA200")
     if rs_7d > 5:
         score += 15
-        reasons.append(f"RS7d +{rs_7d:.1f}%")
+        reasons.append(f"сильнее BTC на {rs_7d:+.1f}%")
     elif rs_7d > 0:
         score += 7
     if rs_30d > 10:
         score += 10
-    if 50 <= d1["rsi"] <= 72:
+    if 48 <= d1["rsi"] <= 72:
         score += 12
-    elif 40 <= d1["rsi"] < 50:
+    elif 35 <= d1["rsi"] < 48:
         score += 6
     if d1.get("breakout_20d"):
         score += 13
-        reasons.append("Пробой 20D")
+        reasons.append("пробой 20дн")
     if d1["vol_ratio"] >= 1.8:
         score += 15
-        reasons.append(f"Объём x{d1['vol_ratio']:.1f}")
+        reasons.append(f"всплеск объёма x{d1['vol_ratio']:.1f}")
     elif d1["vol_ratio"] >= 1.3:
         score += 8
     if h1_bull:
         score += 5
     if not btc_bull:
         score -= 15
-        reasons.append("BTC риск-офф")
+        reasons.append("рынок в риске")
+
+    score_val = round(max(0.0, min(100.0, score)), 1)
+
+    if score_val >= 65 and d1["rsi"] <= 76:
+        rocket_text = "🚀 Скоро может рвануть вверх"
+    elif score_val >= 45:
+        rocket_text = "🟡 Возможен разгон (нужен объём)"
+    else:
+        rocket_text = "🔴 Слабый импульс / риск падения"
 
     atr = max(d1["atr"], d1["price"] * 0.015)
-    sl = max(0.0, d1["price"] - 1.5 * atr)
-    risk = max(d1["price"] - sl, d1["price"] * 0.01)
-    tp1 = d1["price"] + 2.0 * risk
-    tp2 = d1["price"] + 3.5 * risk
-    rr = round((tp1 - d1["price"]) / risk, 2)
+    entry = d1["price"]
+    sl = max(0.0, entry - 1.5 * atr)
+    risk = max(entry - sl, entry * 0.01)
+    tp1 = entry + 2.0 * risk
+    tp2 = entry + 3.5 * risk
+    rr = round((tp1 - entry) / risk, 2)
+
+    rsi_val = round(d1["rsi"], 1)
 
     return {
         "symbol": sym,
         "name": name,
-        "score": round(max(0.0, min(100.0, score)), 1),
-        "price": d1["price"],
-        "rsi_1d": round(d1["rsi"], 1),
+        "color_emoji": color_emoji,
+        "color_label": color_label,
+        "rocket_text": rocket_text,
+        "score": score_val,
+        "price": entry,
+        "buy_price": entry,
+        "sell_tp1": tp1,
+        "sell_tp2": tp2,
+        "sl": sl,
+        "rr": rr,
+        "rsi_1d": rsi_val,
+        "rsi_note": describe_rsi(rsi_val),
+        "ret_7d": round(d1["ret_7d"], 2),
         "rs_7d": round(rs_7d, 2),
         "vol_ratio": round(d1["vol_ratio"], 2),
-        "sl": sl,
-        "tp1": tp1,
-        "tp2": tp2,
-        "rr": rr,
-        "reasons": ", ".join(reasons) or "базовый",
+        "reasons": ", ".join(reasons) or "базовый фон",
     }
 
 
@@ -288,6 +322,7 @@ def write_outputs(source_label: str, btc_regime: str, btc_price: float, btc_ret_
     out_dir = Path("reports")
     out_dir.mkdir(exist_ok=True)
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    btc_dot = "🟢" if "БЫЧИЙ" in btc_regime else "🔴"
 
     payload = {
         "generated_at": now_iso,
@@ -301,25 +336,26 @@ def write_outputs(source_label: str, btc_regime: str, btc_price: float, btc_ret_
     (out_dir / "latest.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
     lines = [
-        f"# Отчёт крипто-сканера ({now_iso})",
-        f"- **Источник данных:** `{source_label}`",
-        f"- **Режим BTC:** `{btc_regime}` (`{fmt_price(btc_price)}`, 7d `{btc_ret_7d:+.1f}%`)",
+        f"# 📊 Крипто-сканер: кто готов к росту ({now_iso})",
+        f"- **Источник:** `{source_label}`",
+        f"- **Рынок по BTC:** {btc_dot} **{btc_regime}** — `${fmt_price(btc_price)}` (за 7д: `{btc_ret_7d:+.1f}%`)",
         "",
-        "## Топ сетапов (Multi-Factor Score 0–100)",
-        "| # | Монета | Балл | Цена | RS 7d | Объём x | RSI 1D | SL | TP1 | R:R | Сигналы |",
-        "|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---|",
+        "## 🎯 План покупок и продаж",
+        "| Цвет | Монета | Балл | Покупка сейчас | Продавать (TP1 / TP2) | Стоп (SL) | RSI | Прогноз |",
+        "|---|---|---|---|---|---|---|---|",
     ]
-    for i, r in enumerate(top_picks, 1):
+    for r in top_picks:
         lines.append(
-            f"| {i} | **{r['symbol']}** | {r['score']} | {fmt_price(r['price'])} | "
-            f"{r['rs_7d']:+.1f}% | {r['vol_ratio']:.1f} | {r['rsi_1d']} | "
-            f"{fmt_price(r['sl'])} | {fmt_price(r['tp1'])} | {r['rr']} | {r['reasons']} |"
+            f"| {r['color_emoji']} {r['color_label']} | **{r['symbol']}** | {r['score']} | "
+            f"${fmt_price(r['buy_price'])} | ${fmt_price(r['sell_tp1'])} / ${fmt_price(r['sell_tp2'])} | "
+            f"${fmt_price(r['sl'])} | {r['rsi_1d']} ({r['rsi_note']}) | {r['rocket_text']} |"
         )
+
     if overheated:
         lines += [
             "",
-            "## Перегретые / зона риска (RSI 1D >= 78)",
-            ", ".join(f"`{x['symbol']}` (RSI {x['rsi_1d']})" for x in overheated[:15]),
+            "## 🔥 Перегретые монеты (RSI >= 78 — осторожно с входом)",
+            ", ".join(f"🔴 `{x['symbol']}` (RSI {x['rsi_1d']})" for x in overheated[:15]),
         ]
 
     md = "\n".join(lines) + "\n"
@@ -336,14 +372,14 @@ def write_outputs(source_label: str, btc_regime: str, btc_price: float, btc_ret_
         writer = csv.writer(f)
         if is_new:
             writer.writerow([
-                "timestamp_utc", "source", "btc_regime", "symbol", "score",
-                "entry", "sl", "tp1", "tp2", "rr", "rs_7d", "vol_ratio", "reasons"
+                "timestamp_utc", "source", "color", "symbol", "score",
+                "buy_price", "sl", "sell_tp1", "sell_tp2", "rsi_1d", "ret_7d", "rocket_text"
             ])
         for r in top_picks:
             writer.writerow([
-                now_iso, source_label, btc_regime, r["symbol"], r["score"],
-                r["price"], r["sl"], r["tp1"], r["tp2"], r["rr"],
-                r["rs_7d"], r["vol_ratio"], r["reasons"]
+                now_iso, source_label, r["color_label"], r["symbol"], r["score"],
+                r["buy_price"], r["sl"], r["sell_tp1"], r["sell_tp2"],
+                r["rsi_1d"], r["ret_7d"], r["rocket_text"]
             ])
 
 
@@ -375,8 +411,8 @@ def main() -> None:
             binance_syms = None
         else:
             btc_d1 = compute_indicators(btc_df)
-            btc_regime = "БЫЧИЙ (>EMA50)" if btc_d1["price"] > btc_d1["ema50"] else "РИСК-ОФФ (<EMA50)"
             btc_bull = btc_d1["price"] > btc_d1["ema50"]
+            btc_regime = "БЫЧИЙ ТРЕНД" if btc_bull else "РИСК-ОФФ (СЛАБО)"
 
             for coin in candidates:
                 sym = coin["symbol"]
@@ -407,7 +443,7 @@ def main() -> None:
         btc_price = btc_item["price"]
         btc_ret_7d = btc_item["ret_7d"]
         btc_bull = btc_ret_7d >= -5.0
-        btc_regime = "БЫЧИЙ (CG 7d)" if btc_bull else "РИСК-ОФФ (CG 7d)"
+        btc_regime = "БЫЧИЙ ТРЕНД (CG)" if btc_bull else "РИСК-ОФФ (CG)"
 
         for m in markets[:TOP_N]:
             price = m["price"]
@@ -436,18 +472,22 @@ def main() -> None:
 
     write_outputs(source_label, btc_regime, btc_price, btc_ret_7d, top_picks, overheated)
 
+    btc_dot = "🟢" if "БЫЧИЙ" in btc_regime else "🔴"
     msg_lines = [
-        f"<b>Крипто-сканер</b> ({html.escape(source_label)}) — {html.escape(btc_regime)}",
-        f"BTC: <code>{fmt_price(btc_price)}</code> | 7d: <code>{btc_ret_7d:+.1f}%</code>",
+        f"📊 <b>КРИПТО-СКАНЕР</b> ({html.escape(source_label)})",
+        f"{btc_dot} BTC: <b>${fmt_price(btc_price)}</b> (7д: <code>{btc_ret_7d:+.1f}%</code>) — {html.escape(btc_regime)}",
         ""
     ]
     for i, r in enumerate(top_picks, 1):
         msg_lines.append(
-            f"{i}. <b>{html.escape(r['symbol'])}</b> — <b>{r['score']}</b>/100 | "
-            f"<code>{fmt_price(r['price'])}</code> | RS7d <code>{r['rs_7d']:+.1f}%</code> | "
-            f"SL <code>{fmt_price(r['sl'])}</code> / TP1 <code>{fmt_price(r['tp1'])}</code>"
+            f"{i}. {r['color_emoji']} <b>{html.escape(r['symbol'])}</b> — <b>{r['color_label']}</b> монета (балл {r['score']}/100)\n"
+            f"   {html.escape(r['rocket_text'])}\n"
+            f"   🛒 Покупка сейчас: <code>${fmt_price(r['buy_price'])}</code> (7д: <code>{r['ret_7d']:+.1f}%</code>)\n"
+            f"   🎯 Продавать на: <code>${fmt_price(r['sell_tp1'])}</code> / <code>${fmt_price(r['sell_tp2'])}</code>\n"
+            f"   🛑 Стоп: <code>${fmt_price(r['sl'])}</code> | 📈 RSI: <b>{r['rsi_1d']}</b> — {html.escape(r['rsi_note'])}\n"
+            f"   💡 Почему так: {html.escape(r['reasons'])}"
         )
-    send_telegram_chunks("\n".join(msg_lines))
+    send_telegram_chunks("\n\n".join(msg_lines))
 
 
 if __name__ == "__main__":
