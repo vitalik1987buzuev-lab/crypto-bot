@@ -1,28 +1,52 @@
 {
-  "generated_at": "2026-12-18 18:31 UTC",
+  "generated_at": "2026-12-18 21:25 UTC",
   "items": [
     {
-      "source": "Decrypt",
-      "title": "Coinbase Drops Identity Verification Provider After Customer Data Breach",
-      "link": "https://decrypt.co/385389/coinbase-drops-identity-verification-provider-customer-data-breach",
-      "pub_date": "Fri, 18 Dec 2026 17:52:03 +0000",
-      "impact": 4,
-      "tag": "RISK"
+      "source": "Cointelegraph",
+      "title": "SEC staff grants relief for Bullish, Equiniti stock tokenization",
+      "link": "https://cointelegraph.com/news/sec-staff-grants-relief-bullish-equiniti-stock-tokenization",
+      "pub_date": "Fri, 18 Dec 2026 20:42:03 +0000",
+      "impact": 3,
+      "tag": "NORMAL"
     },
     {
       "source": "Cointelegraph",
-      "title": "Bitcoin reclaims $45K as Japan raises interest rates to 31-year high",
-      "link": "https://cointelegraph.com/markets/bitcoin-reclaims-45k-japan-raises-interest-rates-31-year-high",
-      "pub_date": "Fri, 18 Dec 2026 17:40:44 +0000",
+      "title": "Texas adopts new power grid fees for Bitcoin miners, AI data centers",
+      "link": "https://cointelegraph.com/news/texas-adopts-new-power-grid-fees-bitcoin-miners-ai-data-centers",
+      "pub_date": "Fri, 18 Dec 2026 21:09:22 +0000",
       "impact": 2,
       "tag": "NORMAL"
     },
     {
       "source": "Decrypt",
-      "title": "Bitcoin Whale Moves $23 Million in BTC After 15 Years of Dormancy",
-      "link": "https://decrypt.co/385375/bitcoin-whale-moves-23-million-btc-15-years-dormancy",
-      "pub_date": "Fri, 18 Dec 2026 17:08:44 +0000",
+      "title": "13 Years Ago, a Bitcoin Meme Was Born: Who Is Still HODLing?",
+      "link": "https://decrypt.co/385392/13-years-ago-bitcoin-meme-born-who-still-hodling",
+      "pub_date": "Fri, 18 Dec 2026 19:36:02 +0000",
       "impact": 2,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "French Parliament passes 2027 budget without stablecoin swap tax",
+      "link": "https://cointelegraph.com/news/france-adopts-2027-budget-stablecoin-tax-crypto-wallet-obligations",
+      "pub_date": "Fri, 18 Dec 2026 20:49:01 +0000",
+      "impact": 0,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "CoinDesk",
+      "title": "Bullish, Equiniti plan to make traditional stocks convertible into digital shares around the clock",
+      "link": "https://www.coindesk.com/tokenization/2026/12/18/bullish-equiniti-get-sec-no-action-relief-to-bridge-traditional-and-digital-shares",
+      "pub_date": "Fri, 18 Dec 2026 19:09:13 +0000",
+      "impact": 0,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "CoinDesk",
+      "title": "Coinbase taps former Deribit CEO Luuk Strijers to lead exchange business in reorganization",
+      "link": "https://www.coindesk.com/business/2026/12/18/coinbase-taps-former-deribit-ceo-luuk-strijers-to-lead-exchange-business-in-reorganization",
+      "pub_date": "Fri, 18 Dec 2026 19:02:37 +0000",
+      "impact": 0,
       "tag": "NORMAL"
     }
   ]
