@@ -1,0 +1,85 @@
+{
+  "generated_at": "2026-12-18 06:39 UTC",
+  "items": [
+    {
+      "source": "Decrypt",
+      "title": "Brazil’s Mercado Bitcoin Reopens Crypto Withdrawals Six Weeks After Hack",
+      "link": "https://decrypt.co/385319/brazil-mercado-bitcoin-reopens-crypto-withdrawals-six-weeks-after-hack",
+      "pub_date": "Thu, 17 Dec 2026 20:05:41 +0000",
+      "impact": 8,
+      "tag": "RISK"
+    },
+    {
+      "source": "Decrypt",
+      "title": "Ledger Customer Data Exposed Again, This Time Through Bitcoin Wallet Maker’s Reviews Vendor",
+      "link": "https://decrypt.co/385337/ledger-customer-data-exposed-bitcoin-wallet-yotpo-breach",
+      "pub_date": "Thu, 17 Dec 2026 22:59:41 +0000",
+      "impact": 6,
+      "tag": "RISK"
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Here’s what happened in crypto today",
+      "link": "https://cointelegraph.com/news/what-happened-in-crypto-today",
+      "pub_date": "Fri, 18 Dec 2026 06:00:00 +0000",
+      "impact": 5,
+      "tag": "HIGH"
+    },
+    {
+      "source": "Decrypt",
+      "title": "The SEC Just Blessed DeFi Lending—Without Writing a Rule",
+      "link": "https://decrypt.co/385310/sec-just-blessed-defi-lending-without-writing-rule",
+      "pub_date": "Thu, 17 Dec 2026 18:46:03 +0000",
+      "impact": 3,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Crypto firms make case for flexibility in Ethereum’s quantum upgrade",
+      "link": "https://cointelegraph.com/news/crypto-firms-make-case-for-flexibility-in-ethereums-quantum-upgrade",
+      "pub_date": "Fri, 18 Dec 2026 04:43:46 +0000",
+      "impact": 2,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Block agrees to $964M penalty over Cash App anti-money laundering failures",
+      "link": "https://cointelegraph.com/news/block-agrees-to-964m-penalty-over-cash-app-anti-money-laundering-failures",
+      "pub_date": "Fri, 18 Dec 2026 00:18:02 +0000",
+      "impact": 2,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Base forms quantum security group with Coinbase, Ledger and Uniswap",
+      "link": "https://cointelegraph.com/news/base-forms-quantum-security-group-with-coinbase-ledger-and-uniswap",
+      "pub_date": "Thu, 17 Dec 2026 21:44:08 +0000",
+      "impact": 2,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "CoinDesk",
+      "title": "Bitcoin developers pitch 'Waystone' to guard against quantum computers",
+      "link": "https://www.coindesk.com/tech/2026/12/18/bitcoin-developers-pitch-waystone-to-guard-against-quantum-computers",
+      "pub_date": "Fri, 18 Dec 2026 05:30:56 +0000",
+      "impact": 2,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "CoinDesk",
+      "title": "UBS joins stablecoin reserve race with new fund, plans tokenized shares for 2027",
+      "link": "https://www.coindesk.com/business/2026/12/17/ubs-joins-stablecoin-reserve-race-with-new-fund-plans-tokenized-shares-for-2027",
+      "pub_date": "Thu, 17 Dec 2026 20:44:33 +0000",
+      "impact": 2,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "CoinDesk",
+      "title": "Coinbase’s Base enlists Aave, Uniswap and 31 others to prepare for quantum threats",
+      "link": "https://www.coindesk.com/tech/2026/12/17/coinbase-s-base-enlists-aave-uniswap-and-31-others-to-prepare-for-quantum-threats",
+      "pub_date": "Thu, 17 Dec 2026 18:00:00 +0000",
+      "impact": 2,
+      "tag": "NORMAL"
+    }
+  ]
+}
