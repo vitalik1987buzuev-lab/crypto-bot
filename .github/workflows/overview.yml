@@ -29,7 +29,7 @@ jobs:
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          SEND_OVERVIEW_TELEGRAM: "false"
+          SEND_OVERVIEW_TELEGRAM: "true"
         run: python overview.py
 
       - name: Commit overview reports
