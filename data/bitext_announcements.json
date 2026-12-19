@@ -1,0 +1,46 @@
+[
+  {
+    "symbol": "CONN",
+    "name": "ConnectCoin",
+    "algorithm": "RandomX v2",
+    "ann": "https://bitcointalk.org/index.php?topic=5595659.0",
+    "github": "https://github.com/connectcoincrypto/connectcoin/releases",
+    "explorer": "https://explorer.connectcoincrypto.com/",
+    "pool": "",
+    "discord": "https://discord.gg/PA8qkDMq2D",
+    "website": "https://connectcoincrypto.com/"
+  },
+  {
+    "symbol": "TAPE",
+    "name": "Retro Boomer",
+    "algorithm": "Poseidon2b",
+    "ann": "https://bitcointalk.org/index.php?topic=5598457.0",
+    "github": "https://github.com/Aquacongas/retro-boomer/releases",
+    "explorer": "",
+    "pool": "https://tape.suprnova.cc/, https://pool.rplant.xyz/",
+    "discord": "https://discord.gg/XNYBJjDe4n",
+    "website": "https://retroboomer.org/"
+  },
+  {
+    "symbol": "XID",
+    "name": "xCoin",
+    "algorithm": "MetalDAG",
+    "ann": "https://bitcointalk.org/index.php?topic=5595517.0",
+    "github": "https://github.com/SystemThreat/xCoin/releases",
+    "explorer": "https://superknet.com/",
+    "pool": "https://pool.rplant.xyz/",
+    "discord": "",
+    "website": "https://xcoinproject.com/"
+  },
+  {
+    "symbol": "NULL",
+    "name": "NULL",
+    "algorithm": "Nullpow",
+    "ann": "https://bitcointalk.org/index.php?topic=5597191.0",
+    "github": "https://github.com/NullNetProtocol/null-chain",
+    "explorer": "https://explorer.nullnet.sh/",
+    "pool": "https://pool.rplant.xyz/",
+    "discord": "https://discord.gg/W8ghp4AYwD",
+    "website": "https://nullnet.sh/"
+  }
+]
