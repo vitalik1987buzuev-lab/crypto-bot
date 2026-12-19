@@ -1,51 +1,35 @@
 {
-  "generated_at": "2026-12-18 21:25 UTC",
+  "generated_at": "2026-12-19 00:35 UTC",
   "items": [
     {
       "source": "Cointelegraph",
-      "title": "SEC staff grants relief for Bullish, Equiniti stock tokenization",
-      "link": "https://cointelegraph.com/news/sec-staff-grants-relief-bullish-equiniti-stock-tokenization",
-      "pub_date": "Fri, 18 Dec 2026 20:42:03 +0000",
-      "impact": 3,
+      "title": "Binance restricts KuCoin transactions following EU sanctions",
+      "link": "https://cointelegraph.com/news/binance-restricts-kucoin-transactions-following-eu-sanctions",
+      "pub_date": "Fri, 18 Dec 2026 22:05:48 +0000",
+      "impact": 0,
       "tag": "NORMAL"
     },
     {
       "source": "Cointelegraph",
-      "title": "Texas adopts new power grid fees for Bitcoin miners, AI data centers",
-      "link": "https://cointelegraph.com/news/texas-adopts-new-power-grid-fees-bitcoin-miners-ai-data-centers",
-      "pub_date": "Fri, 18 Dec 2026 21:09:22 +0000",
-      "impact": 2,
+      "title": "Bittensor upgrades to quantum-resistant signatures with emergency ‘kill switch’",
+      "link": "https://cointelegraph.com/news/bittensor-upgrades-to-quantum-resistant-signatures-with-emergency-kill-switch",
+      "pub_date": "Fri, 18 Dec 2026 21:31:21 +0000",
+      "impact": 0,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "CoinDesk",
+      "title": "Army sergeant who won $400,000 on Polymarket Maduro trade convicted of wire fraud",
+      "link": "https://www.coindesk.com/policy/2026/12/18/army-sergeant-who-won-usd400-000-on-polymarket-maduro-trade-convicted-of-wire-fraud",
+      "pub_date": "Fri, 18 Dec 2026 23:42:28 +0000",
+      "impact": 0,
       "tag": "NORMAL"
     },
     {
       "source": "Decrypt",
-      "title": "13 Years Ago, a Bitcoin Meme Was Born: Who Is Still HODLing?",
-      "link": "https://decrypt.co/385392/13-years-ago-bitcoin-meme-born-who-still-hodling",
-      "pub_date": "Fri, 18 Dec 2026 19:36:02 +0000",
-      "impact": 2,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "Cointelegraph",
-      "title": "French Parliament passes 2027 budget without stablecoin swap tax",
-      "link": "https://cointelegraph.com/news/france-adopts-2027-budget-stablecoin-tax-crypto-wallet-obligations",
-      "pub_date": "Fri, 18 Dec 2026 20:49:01 +0000",
-      "impact": 0,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "CoinDesk",
-      "title": "Bullish, Equiniti plan to make traditional stocks convertible into digital shares around the clock",
-      "link": "https://www.coindesk.com/tokenization/2026/12/18/bullish-equiniti-get-sec-no-action-relief-to-bridge-traditional-and-digital-shares",
-      "pub_date": "Fri, 18 Dec 2026 19:09:13 +0000",
-      "impact": 0,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "CoinDesk",
-      "title": "Coinbase taps former Deribit CEO Luuk Strijers to lead exchange business in reorganization",
-      "link": "https://www.coindesk.com/business/2026/12/18/coinbase-taps-former-deribit-ceo-luuk-strijers-to-lead-exchange-business-in-reorganization",
-      "pub_date": "Fri, 18 Dec 2026 19:02:37 +0000",
+      "title": "Crypto Thefts Topped a Record $10 Billion in 2026—With North Korea Behind Most of It",
+      "link": "https://decrypt.co/385400/crypto-thefts-record-10-billion-2026-north-korea",
+      "pub_date": "Fri, 18 Dec 2026 21:36:02 +0000",
       "impact": 0,
       "tag": "NORMAL"
     }
