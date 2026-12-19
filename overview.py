@@ -1,174 +1,70 @@
-from __future__ import annotations
-
-import json
+import html
+import logging
 import os
-from datetime import datetime, timezone
-from pathlib import Path
-from typing import Any
+import requests
 
-REPORTS_DIR = Path("reports")
-LATEST_JSON = REPORTS_DIR / "latest.json"
-SCOUT_JSON = REPORTS_DIR / "scout_latest.json"
-NEWS_JSON = REPORTS_DIR / "news_latest.json"
-OUT_MD = REPORTS_DIR / "overview.md"
-OUT_JSON = REPORTS_DIR / "overview.json"
+TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN", "").strip()
+TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+SEND_OVERVIEW_TELEGRAM = os.environ.get("SEND_OVERVIEW_TELEGRAM", "true").lower() in {"1", "true", "yes", "on"}
 
 
-def parse_utc(ts: str | None) -> datetime | None:
-    if not ts:
-        return None
-    try:
-        cleaned = ts.replace(" UTC", "").replace("Z", "+00:00")
-        dt = datetime.fromisoformat(cleaned)
-        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
-    except ValueError:
-        return None
+def extract_btc(latest: dict) -> tuple[str, float | None, float | None]:
+    btc = latest.get("btc") or latest.get("market") or {}
+    if not isinstance(btc, dict):
+        return "НЕИЗВЕСТНО", None, None
+    regime = btc.get("regime") or btc.get("status") or latest.get("regime") or "НЕИЗВЕСТНО"
+    price = btc.get("price") or btc.get("btc_price")
+    chg = btc.get("change_7d") if btc.get("change_7d") is not None else btc.get("chg_7d")
+    return str(regime), price if isinstance(price, (int, float)) else None, chg if isinstance(chg, (int, float)) else None
 
 
-def freshness_badge(ts: str | None, now: datetime, max_age_min: int = 180) -> str:
-    dt = parse_utc(ts)
-    if not dt:
-        return "🔴 нет времени"
-    age_min = max(0, int((now - dt).total_seconds() // 60))
-    if age_min <= max_age_min:
-        return f"🟢 {age_min}м назад"
-    return f"🟡 устарело ({age_min}м)"
+def extract_items(latest: dict) -> list[dict]:
+    for key in ("items", "coins", "setups", "data", "results"):
+        val = latest.get(key)
+        if isinstance(val, list) and val:
+            return [x for x in val if isinstance(x, dict)]
+    return []
 
 
-def compute_rar_score(item: dict[str, Any], btc_regime: str) -> tuple[float, str, str]:
-    base_score = float(item.get("score", 0.0))
-    price = float(item.get("price", 0.0))
-    sl = float(item.get("sl", 0.0))
-    tp1 = float(item.get("tp1", 0.0))
-    rsi = float(item.get("rsi", 50.0))
-    forecast = str(item.get("forecast", "")).lower()
+def send_telegram_overview(md_text: str, run_url: str = "") -> None:
+    if not SEND_OVERVIEW_TELEGRAM:
+        logging.info("SEND_OVERVIEW_TELEGRAM выключен — отправка пропущена.")
+        return
+    if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
+        logging.error("Не заданы TELEGRAM_TOKEN или TELEGRAM_CHAT_ID.")
+        return
 
-    risk = price - sl
-    reward = tp1 - price
-    rr = (reward / risk) if (price > 0 and sl > 0 and tp1 > price and risk > 0) else 0.0
+    header = "🧭 <b>Сводная витрина крипто-бота</b>\n"
+    suffix = f"\n<a href=\"{html.escape(run_url)}\">Открыть запуск в GitHub Actions</a>" if run_url else ""
+    plain = md_text.replace("**", "").replace("### ", "").replace("## ", "")
+    safe_body = html.escape(plain)
 
-    # Штраф за плохой R:R и бонус за качественный сетап
-    rr_adj = 8.0 if rr >= 2.2 else (3.0 if rr >= 1.6 else -10.0)
-    rsi_adj = 5.0 if 45 <= rsi <= 64 else (-8.0 if rsi > 72 else 0.0)
+    chunks: list[str] = []
+    limit = 3800
+    while safe_body:
+        chunks.append(safe_body[:limit])
+        safe_body = safe_body[limit:]
 
-    regime_upper = btc_regime.upper()
-    is_risk_off = "РИСК-ОФФ" in regime_upper or "RISK-OFF" in regime_upper
-    regime_adj = -12.0 if is_risk_off else 5.0
+    url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
+    chat_ids = [c.strip() for c in TELEGRAM_CHAT_ID.split(",") if c.strip()]
 
-    if "риск падения" in forecast:
-        regime_adj -= 10.0
-
-    rar = max(0.0, min(100.0, round(base_score * 0.65 + rr_adj + rsi_adj + regime_adj + 18.0, 1)))
-
-    if "риск падения" in forecast and rsi >= 58:
-        status = "🔴 РИСК"
-    elif rar >= 68 and rr >= 1.8:
-        status = "🟢 ТАКТИЧЕСКИЙ" if is_risk_off else "🟢 СИЛЬНЫЙ"
-    elif rar >= 48:
-        status = "🟡 ОСТОРОЖНО"
-    else:
-        status = "🔴 СЛАБО"
-
-    return rar, status, f"{rr:.2f}R"
-
-
-def load_json(path: Path) -> dict[str, Any] | list[Any] | None:
-    if not path.exists():
-        return None
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        return None
-
-
-def main() -> None:
-    now = datetime.now(timezone.utc)
-    latest = load_json(LATEST_JSON) or {}
-    scout = load_json(SCOUT_JSON)
-    news = load_json(NEWS_JSON) or {}
-
-    btc = latest.get("btc", {}) if isinstance(latest, dict) else {}
-    btc_regime = str(btc.get("regime", "НЕИЗВЕСТНО"))
-    btc_price = btc.get("price")
-    btc_chg_7d = btc.get("change_7d")
-
-    latest_ts = latest.get("generated_at") if isinstance(latest, dict) else None
-    news_ts = news.get("generated_at") if isinstance(news, dict) else None
-    scout_ts = scout.get("generated_at") if isinstance(scout, dict) else None
-
-    raw_items = latest.get("items", []) if isinstance(latest, dict) else []
-    enriched: list[dict[str, Any]] = []
-    for item in raw_items:
-        rar, status, rr_str = compute_rar_score(item, btc_regime)
-        enriched.append({**item, "rar_score": rar, "rar_status": status, "rr": rr_str})
-
-    enriched.sort(key=lambda x: x["rar_score"], reverse=True)
-
-    lines = [
-        f"## 🧭 Сводная витрина крипто-бота ({now.strftime('%Y-%m-%d %H:%M UTC')})",
-        "",
-        f"- **BTC:** {btc_regime}"
-        + (f" — `${btc_price:,.2f}`" if isinstance(btc_price, (int, float)) else "")
-        + (f" (`{btc_chg_7d:+.1f}%` за 7д)" if isinstance(btc_chg_7d, (int, float)) else ""),
-        f"- **Свежесть данных:** latest={freshness_badge(latest_ts, now)} | news={freshness_badge(news_ts, now)} | scout={freshness_badge(scout_ts, now)}",
-        "",
-        "### ⛏️ GPU / PoW-сетапы (RAR-скоринг + R:R)",
-        "",
-        "| Статус | Монета | RAR | R:R | Покупка | Стоп | TP1 / TP2 | RSI | Прогноз |",
-        "| --- | --- | ---: | ---: | ---: | ---: | --- | ---: | --- |",
-    ]
-
-    for row in enriched:
-        lines.append(
-            f"| {row['rar_status']} | **{row.get('symbol', '')}** | {row['rar_score']:.1f} | {row['rr']} "
-            f"| {row.get('entry_fmt', row.get('price', ''))} | {row.get('sl_fmt', row.get('sl', ''))} "
-            f"| {row.get('tp1_fmt', row.get('tp1', ''))} / {row.get('tp2_fmt', row.get('tp2', ''))} "
-            f"| {row.get('rsi', '')} | {row.get('forecast', '')} |"
-        )
-
-    lines.extend(["", "### 🕵️ Анонсы и разведка (BitExpmcc / scout)", ""])
-
-    scout_items = []
-    if isinstance(scout, dict):
-        scout_items = scout.get("items") or scout.get("candidates") or []
-    elif isinstance(scout, list):
-        scout_items = scout
-
-    if not scout_items:
-        lines.append("> ⚠️ Нет данных в `reports/scout_latest.json` — проверьте запуск `scout.py` и наличие `data/bitext_announcements.json`.")
-    else:
-        lines.extend([
-            "| Статус | Тикер | Алгоритм | Балл | Примечания / риски |",
-            "| --- | --- | --- | ---: | --- |",
-        ])
-        for s in scout_items[:15]:
-            lines.append(
-                f"| {s.get('status', '—')} | {s.get('symbol', '—')} | {s.get('algorithm', '—')} "
-                f"| {s.get('score', '—')} | {s.get('notes', '—')} |"
-            )
-
-    md_text = "\n".join(lines) + "\n"
-    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-    OUT_MD.write_text(md_text, encoding="utf-8")
-    OUT_JSON.write_text(
-        json.dumps(
-            {
-                "generated_at": now.strftime("%Y-%m-%d %H:%M UTC"),
-                "btc_regime": btc_regime,
-                "items": enriched,
-                "scout_count": len(scout_items),
-            },
-            ensure_ascii=False,
-            indent=2,
-        ),
-        encoding="utf-8",
-    )
-
-    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
-    if summary_path:
-        with open(summary_path, "a", encoding="utf-8") as f:
-            f.write("\n" + md_text)
-
-
-if __name__ == "__main__":
-    main()
+    for chat_id in chat_ids:
+        for idx, chunk in enumerate(chunks):
+            payload_text = (header if idx == 0 else "") + f"<pre>{chunk}</pre>" + (suffix if idx == len(chunks) - 1 else "")
+            try:
+                resp = requests.post(
+                    url,
+                    json={
+                        "chat_id": chat_id,
+                        "text": payload_text,
+                        "parse_mode": "HTML",
+                        "disable_web_page_preview": True,
+                    },
+                    timeout=20,
+                )
+                if not resp.ok:
+                    logging.error("Telegram HTTP %s для %s: %s", resp.status_code, chat_id, resp.text[:300])
+                else:
+                    logging.info("Telegram: отправлено в %s (часть %d/%d)", chat_id, idx + 1, len(chunks))
+            except requests.RequestException as exc:
+                logging.error("Ошибка сети при отправке в %s: %s", chat_id, exc)
