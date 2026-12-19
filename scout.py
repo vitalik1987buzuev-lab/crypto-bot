@@ -17,14 +17,37 @@ TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN", "").strip()
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 
 MIN_PRICE_USD = float(os.environ.get("MIN_PRICE_USD", "0.000001"))
-MIN_LIQUIDITY_USD = float(os.environ.get("MIN_LIQUIDITY_USD", "0"))
+MIN_LIQUIDITY_USD = float(os.environ.get("MIN_LIQUIDITY_USD", "1000"))
 MAX_RESULTS = int(os.environ.get("MAX_RESULTS", "12"))
 REQUEST_TIMEOUT = 15
 
 NON_MINING_ALGOS = {"", "N/A", "None", "PoS", "POS", "Token", "Pool", "Unknown"}
 
+KNOWN_MINING_COINS = {
+    "BTC": ("Bitcoin", "SHA-256"),
+    "LTC": ("Litecoin", "Scrypt"),
+    "DOGE": ("Dogecoin", "Scrypt"),
+    "ETC": ("Ethereum Classic", "Etchash"),
+    "XMR": ("Monero", "RandomX"),
+    "KAS": ("Kaspa", "kHeavyHash"),
+    "RVN": ("Ravencoin", "KawPow"),
+    "CFX": ("Conflux", "Octopus"),
+    "FLUX": ("Flux", "ZelHash"),
+    "ERG": ("Ergo", "Autolykos2"),
+    "ALPH": ("Alephium", "Blake3"),
+    "CKB": ("Nervos", "Eaglesong"),
+    "ZEC": ("Zcash", "Equihash"),
+    "DASH": ("Dash", "X11"),
+    "QTUM": ("Qtum", "PoW/PoS"),
+    "ZEN": ("Horizen", "Equihash"),
+    "FIRO": ("Firo", "FiroPow"),
+    "NEOX": ("Neoxa", "KawPow"),
+    "DNX": ("Dynex", "DynexSolve"),
+    "IRON": ("Iron Fish", "FishHash"),
+}
+
 session = requests.Session()
-session.headers.update({"User-Agent": "Agent007-CryptoScout/2.1"})
+session.headers.update({"User-Agent": "Agent007-CryptoScout/3.0"})
 
 
 def format_price(price: float) -> str:
@@ -60,29 +83,66 @@ def fetch_minerstat_catalog() -> dict[str, dict]:
         resp.raise_for_status()
         items = resp.json()
         if not isinstance(items, list):
+            logging.warning("Minerstat вернул не-список.")
             return catalog
-
         for row in items:
             sym = (row.get("coin") or "").upper().strip()
             algo = (row.get("algorithm") or "").strip()
             if not sym or algo in NON_MINING_ALGOS:
                 continue
-
             price = float(row.get("price") or 0.0)
             volume = float(row.get("volume") or 0.0)
-            reward = float(row.get("reward") or 0.0)
-            if price < MIN_PRICE_USD and reward <= 0:
+            if price < MIN_PRICE_USD:
                 continue
-
             catalog[sym] = {
                 "symbol": sym,
                 "name": row.get("name") or sym,
                 "algorithm": algo,
                 "price": price,
                 "volume_24h": volume,
+                "mcap": 0.0,
+                "date_added": "",
             }
     except requests.RequestException as e:
-        logging.warning(f"Ошибка каталога Minerstat: {e}")
+        logging.warning(f"Minerstat недоступен: {e}")
+    logging.info(f"Minerstat монет с ценой: {len(catalog)}")
+    return catalog
+
+
+def fetch_coingecko_mining_fallback() -> dict[str, dict]:
+    catalog = {}
+    try:
+        resp = session.get(
+            "https://api.coingecko.com/api/v3/coins/markets",
+            params={
+                "vs_currency": "usd",
+                "category": "proof-of-work",
+                "order": "market_cap_desc",
+                "per_page": 100,
+                "page": 1,
+                "sparkline": "false",
+            },
+            timeout=REQUEST_TIMEOUT,
+        )
+        resp.raise_for_status()
+        for row in resp.json():
+            sym = (row.get("symbol") or "").upper().strip()
+            price = float(row.get("current_price") or 0.0)
+            if not sym or price < MIN_PRICE_USD:
+                continue
+            _, algo = KNOWN_MINING_COINS.get(sym, (row.get("name") or sym, "PoW"))
+            catalog[sym] = {
+                "symbol": sym,
+                "name": row.get("name") or sym,
+                "algorithm": algo,
+                "price": price,
+                "volume_24h": float(row.get("total_volume") or 0.0),
+                "mcap": float(row.get("market_cap") or 0.0),
+                "date_added": "",
+            }
+    except requests.RequestException as e:
+        logging.warning(f"CoinGecko PoW недоступен: {e}")
+    logging.info(f"CoinGecko PoW монет: {len(catalog)}")
     return catalog
 
 
@@ -90,7 +150,6 @@ def fetch_cmc_new_and_active() -> dict[str, dict]:
     result = {}
     if not CMC_API_KEY:
         return result
-
     headers = {"X-CMC_PRO_API_KEY": CMC_API_KEY}
     try:
         resp = session.get(
@@ -114,6 +173,7 @@ def fetch_cmc_new_and_active() -> dict[str, dict]:
             }
     except requests.RequestException as e:
         logging.warning(f"CMC недоступен: {e}")
+    logging.info(f"CMC монет: {len(result)}")
     return result
 
 
@@ -146,50 +206,60 @@ def check_dex_liquidity(symbol: str) -> dict:
 def score_candidate(item: dict, is_new: bool) -> dict:
     score = 0.0
     reasons = []
+    vol = item["volume_24h"]
+    mcap = item["mcap"]
+    turnover = (vol / mcap) if mcap > 0 else 0.0
+
     if is_new:
-        score += 35
-        reasons.append("новая цель")
+        score += 30
+        reasons.append("новая в трекере")
     if item["date_added"]:
         score += 15
         reasons.append("свежий листинг")
     if item["price"] > 0:
         score += 15
         reasons.append("есть цена")
-    if item["liquidity"] >= 5000:
+    if item["liquidity"] >= MIN_LIQUIDITY_USD:
         score += 20
         reasons.append(f"DEX ${item['liquidity']:,.0f}")
-    if item["volume_24h"] >= 50_000:
-        score += 15
-        reasons.append("объём 24ч")
+    if turnover >= 0.15 or vol >= 100_000:
+        score += 20
+        reasons.append("активный оборот")
 
     score_val = min(100.0, score)
-    if score_val >= 70 and item["price"] > 0:
-        status = "🟢 НОВАЯ ЦЕЛЬ"
-    elif score_val >= 45:
+    if score_val >= 65 and item["price"] > 0:
+        status = "🟢 ЦЕЛЬ"
+    elif score_val >= 40:
         status = "🟡 НАБЛЮДЕНИЕ"
     else:
         status = "🔴 РИСК"
-    return {**item, "score": score_val, "status": status, "reasons": ", ".join(reasons) or "базовый"}
+
+    return {**item, "score": score_val, "status": status, "reasons": ", ".join(reasons) or "базовый фон"}
 
 
-def write_reports(now_str: str, candidates: list[dict], note: str = "") -> None:
+def write_reports(now_str: str, sources_used: str, candidates: list[dict], note: str = "") -> None:
     out_dir = Path("reports")
     out_dir.mkdir(exist_ok=True)
 
     (out_dir / "scout_latest.json").write_text(
-        json.dumps({"generated_at": now_str, "note": note, "items": candidates}, ensure_ascii=False, indent=2),
+        json.dumps(
+            {"generated_at": now_str, "sources": sources_used, "note": note, "items": candidates},
+            ensure_ascii=False,
+            indent=2,
+        ),
         encoding="utf-8",
     )
 
     lines = [
-        f"# 🕵️‍♂️ Агент 007 — новые майнинговые монеты ({now_str})",
+        f"# 🕵️‍♂️ Агент 007 — разведка майнинга ({now_str})",
+        f"- **Источники:** `{sources_used}`",
         "",
     ]
     if note:
         lines += [f"> {note}", ""]
 
     lines += [
-        "| Статус | Тикер | Алгоритм | Цена | Объём 24ч | Ликвидность DEX | Балл | Причина |",
+        "| Статус | Тикер | Алгоритм | Цена | Объём 24ч | Ликвидность DEX | Балл | Сигналы |",
         "|---|---|---|---:|---:|---:|---:|---|",
     ]
     for c in candidates:
@@ -211,12 +281,11 @@ def write_reports(now_str: str, candidates: list[dict], note: str = "") -> None:
 
 def send_msg(text: str) -> None:
     if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
-        logging.warning("Не заданы TELEGRAM_TOKEN или TELEGRAM_CHAT_ID — отправка пропущена.")
+        logging.warning("Не заданы TELEGRAM_TOKEN или TELEGRAM_CHAT_ID.")
         return
 
     chat_ids = [cid.strip() for cid in TELEGRAM_CHAT_ID.split(",") if cid.strip()]
     url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
-
     for cid in chat_ids:
         try:
             resp = session.post(
@@ -230,11 +299,11 @@ def send_msg(text: str) -> None:
                 timeout=REQUEST_TIMEOUT,
             )
             if not resp.ok:
-                logging.error(f"Telegram API вернул {resp.status_code} для {cid}: {resp.text}")
+                logging.error(f"Telegram API {resp.status_code} для {cid}: {resp.text}")
                 continue
-            logging.info(f"Отправлено в Telegram (chat_id={cid})")
+            logging.info(f"Отправлено в Telegram ({cid})")
         except requests.RequestException as e:
-            logging.error(f"Ошибка отправки в Telegram для {cid}: {e}")
+            logging.error(f"Ошибка Telegram ({cid}): {e}")
 
 
 def main() -> None:
@@ -243,26 +312,28 @@ def main() -> None:
     seen = load_seen(seen_path)
 
     miner_coins = fetch_minerstat_catalog()
+    cg_coins = fetch_coingecko_mining_fallback() if not miner_coins else {}
     cmc_coins = fetch_cmc_new_and_active()
 
-    merged = []
-    for sym, m in miner_coins.items():
-        cmc_info = cmc_coins.get(sym, {})
-        price = cmc_info.get("price") or m["price"]
-        if price < MIN_PRICE_USD:
-            continue
+    sources_used = "Minerstat" if miner_coins else ("CoinGecko PoW" if cg_coins else "Нет источников")
+    base_catalog = miner_coins or cg_coins
 
-        merged.append({
-            "symbol": sym,
-            "name": m["name"],
-            "algorithm": m["algorithm"],
-            "price": price,
-            "volume_24h": cmc_info.get("volume_24h") or m["volume_24h"],
-            "mcap": cmc_info.get("mcap") or 0.0,
-            "date_added": cmc_info.get("date_added") or "",
-            "is_new": sym not in seen,
-        })
+    merged_map = dict(base_catalog)
+    for sym, info in cmc_coins.items():
+        if sym in merged_map:
+            merged_map[sym] = {
+                **merged_map[sym],
+                "price": info["price"] or merged_map[sym]["price"],
+                "volume_24h": info["volume_24h"] or merged_map[sym]["volume_24h"],
+                "mcap": info["mcap"] or merged_map[sym]["mcap"],
+                "date_added": info["date_added"],
+            }
 
+    merged = [
+        {**item, "is_new": sym not in seen}
+        for sym, item in merged_map.items()
+        if item["price"] >= MIN_PRICE_USD
+    ]
     merged.sort(key=lambda x: (x["is_new"], bool(x["date_added"]), x["volume_24h"]), reverse=True)
     shortlist = merged[:20]
 
@@ -281,8 +352,8 @@ def main() -> None:
     evaluated.sort(key=lambda x: (x["is_new"], x["score"], x["liquidity"]), reverse=True)
     final_items = evaluated[:MAX_RESULTS]
 
-    note = "" if final_items else "Источники не вернули монет под текущие фильтры — проверьте доступность Minerstat/CMC."
-    write_reports(now_str, final_items, note=note)
+    note = "" if final_items else "Все внешние каталоги вернули 0 монет — проверьте сеть раннера."
+    write_reports(now_str, sources_used, final_items, note=note)
 
     if final_items:
         alerts = []
@@ -296,7 +367,7 @@ def main() -> None:
             )
         msg = (
             f"🕵️‍♂️ <b>АГЕНТ 007 — РАЗВЕДКА МАЙНИНГА</b>\n"
-            f"📅 {html.escape(now_str)}\n\n"
+            f"📅 {html.escape(now_str)} | <code>{html.escape(sources_used)}</code>\n\n"
             + "\n\n".join(alerts)
         )
         send_msg(msg)
