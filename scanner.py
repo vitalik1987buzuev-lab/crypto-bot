@@ -20,6 +20,8 @@ TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN", "").strip()
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 TOP_N = int(os.environ.get("TOP_N", "40"))
 MAX_SIGNALS = int(os.environ.get("MAX_SIGNALS", "10"))
+RSI_MIN = float(os.environ.get("RSI_MIN", "5.0"))
+RSI_MAX = float(os.environ.get("RSI_MAX", "40.0"))
 REQUEST_TIMEOUT = 15
 
 BINANCE_HOSTS = [
@@ -50,7 +52,7 @@ FALLBACK_COINS = [
 ]
 
 session = requests.Session()
-session.headers.update({"User-Agent": "gh-crypto-scanner/4.2"})
+session.headers.update({"User-Agent": "gh-crypto-scanner/4.3"})
 
 
 def fmt_price(p: float) -> str:
@@ -64,15 +66,15 @@ def fmt_price(p: float) -> str:
 
 
 def describe_rsi(rsi: float) -> str:
+    if rsi < 15:
+        return "экстремальная перепроданность (высокий риск)"
     if rsi < 30:
         return "сильно перепродана (возможен отскок)"
-    if rsi < 45:
-        return "ниже нормы (зона набора)"
-    if rsi <= 68:
-        return "рабочий импульс (есть запас хода)"
-    if rsi <= 78:
-        return "почти перекуплена (осторожно)"
-    return "перегрета (высокий риск отката)"
+    return "зона набора (окно 5–40)"
+
+
+def in_rsi_window(rsi: float) -> bool:
+    return RSI_MIN <= float(rsi) <= RSI_MAX
 
 
 def get_cmc_universe(limit: int = 150) -> list[dict]:
@@ -259,10 +261,12 @@ def score_from_metrics(sym: str, name: str, d1: dict, btc_ret_7d: float, btc_bul
         score += 7
     if rs_30d > 10:
         score += 10
-    if 48 <= d1["rsi"] <= 72:
-        score += 12
-    elif 35 <= d1["rsi"] < 48:
-        score += 6
+    if 25 <= d1["rsi"] <= 40:
+        score += 18
+        reasons.append("RSI в окне отскока")
+    elif 5 <= d1["rsi"] < 25:
+        score += 10
+        reasons.append("глубокий RSI")
     if d1.get("breakout_20d"):
         score += 13
         reasons.append("пробой 20дн")
@@ -279,9 +283,9 @@ def score_from_metrics(sym: str, name: str, d1: dict, btc_ret_7d: float, btc_bul
 
     score_val = round(max(0.0, min(100.0, score)), 1)
 
-    if score_val >= 65 and d1["rsi"] <= 76:
+    if score_val >= 60:
         rocket_text = "📈 Вырастет"
-    elif score_val >= 45:
+    elif score_val >= 40:
         rocket_text = "⏸️ Нейтрально"
     else:
         rocket_text = "📉 Риск падения"
@@ -318,7 +322,14 @@ def score_from_metrics(sym: str, name: str, d1: dict, btc_ret_7d: float, btc_bul
     }
 
 
-def write_outputs(source_label: str, btc_regime: str, btc_price: float, btc_ret_7d: float, top_picks: list[dict], overheated: list[dict]) -> None:
+def write_outputs(
+    source_label: str,
+    btc_regime: str,
+    btc_price: float,
+    btc_ret_7d: float,
+    top_picks: list[dict],
+    overheated: list[dict],
+) -> None:
     out_dir = Path("reports")
     out_dir.mkdir(exist_ok=True)
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -327,6 +338,7 @@ def write_outputs(source_label: str, btc_regime: str, btc_price: float, btc_ret_
     payload = {
         "generated_at": now_iso,
         "source": source_label,
+        "rsi_filter": {"min": RSI_MIN, "max": RSI_MAX},
         "btc_regime": btc_regime,
         "btc_price": btc_price,
         "btc_ret_7d": btc_ret_7d,
@@ -336,20 +348,27 @@ def write_outputs(source_label: str, btc_regime: str, btc_price: float, btc_ret_
     (out_dir / "latest.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
     lines = [
-        f"# 📊 Крипто-сканер: кто готов к росту ({now_iso})",
+        f"# 📊 Крипто-сканер: RSI в окне {RSI_MIN:g}..{RSI_MAX:g} ({now_iso})",
         f"- **Источник:** `{source_label}`",
         f"- **Рынок по BTC:** {btc_dot} **{btc_regime}** — `${fmt_price(btc_price)}` (за 7д: `{btc_ret_7d:+.1f}%`)",
+        f"- **Фильтр RSI:** `{RSI_MIN:g} .. {RSI_MAX:g}`",
         "",
-        "## 🎯 План покупок и продаж",
-        "| Цвет | Монета | Балл | Покупка сейчас | Продавать (TP1 / TP2) | Стоп (SL) | RSI | Прогноз |",
-        "|---|---|---|---|---|---|---|---|",
     ]
-    for r in top_picks:
-        lines.append(
-            f"| {r['color_emoji']} {r['color_label']} | **{r['symbol']}** | {r['score']} | "
-            f"${fmt_price(r['buy_price'])} | ${fmt_price(r['sell_tp1'])} / ${fmt_price(r['sell_tp2'])} | "
-            f"${fmt_price(r['sl'])} | {r['rsi_1d']} ({r['rsi_note']}) | {r['rocket_text']} |"
-        )
+
+    if top_picks:
+        lines += [
+            "## 🎯 План покупок и продаж",
+            "| Цвет | Монета | Балл | Покупка сейчас | Продавать (TP1 / TP2) | Стоп (SL) | RSI | Прогноз |",
+            "|---|---|---|---|---|---|---|---|",
+        ]
+        for r in top_picks:
+            lines.append(
+                f"| {r['color_emoji']} {r['color_label']} | **{r['symbol']}** | {r['score']} | "
+                f"${fmt_price(r['buy_price'])} | ${fmt_price(r['sell_tp1'])} / ${fmt_price(r['sell_tp2'])} | "
+                f"${fmt_price(r['sl'])} | {r['rsi_1d']} ({r['rsi_note']}) | {r['rocket_text']} |"
+            )
+    else:
+        lines.append(f"> ⚠️ Нет монет с RSI в диапазоне `{RSI_MIN:g} .. {RSI_MAX:g}`.")
 
     if overheated:
         lines += [
@@ -422,6 +441,8 @@ def main() -> None:
                 d1 = compute_indicators(df_1d)
                 if d1["rsi"] >= 78:
                     overheated.append({"symbol": sym, "rsi_1d": round(d1["rsi"], 1)})
+                if not in_rsi_window(d1["rsi"]):
+                    continue
                 df_1h = fetch_binance_klines(sym, "1h", 120)
                 h1_bull = None
                 if df_1h is not None:
@@ -449,9 +470,11 @@ def main() -> None:
             price = m["price"]
             ret_7d = m["ret_7d"]
             ret_30d = m["ret_30d"]
-            est_rsi = max(20.0, min(88.0, 50.0 + ret_7d * 1.4))
+            est_rsi = max(0.0, min(95.0, 50.0 + ret_7d * 1.4))
             if est_rsi >= 78:
                 overheated.append({"symbol": m["symbol"], "rsi_1d": round(est_rsi, 1)})
+            if not in_rsi_window(est_rsi):
+                continue
             approx_d1 = {
                 "price": price,
                 "ema20": price * (1 - max(ret_7d, -10) * 0.002),
@@ -474,19 +497,22 @@ def main() -> None:
 
     btc_dot = "🟢" if "БЫЧИЙ" in btc_regime else "🔴"
     msg_lines = [
-        f"📊 <b>КРИПТО-СКАНЕР</b> ({html.escape(source_label)})",
+        f"📊 <b>КРИПТО-СКАНЕР</b> ({html.escape(source_label)}, RSI {RSI_MIN:g}..{RSI_MAX:g})",
         f"{btc_dot} BTC: <b>${fmt_price(btc_price)}</b> (7д: <code>{btc_ret_7d:+.1f}%</code>) — {html.escape(btc_regime)}",
         ""
     ]
-    for i, r in enumerate(top_picks, 1):
-        msg_lines.append(
-            f"{i}. {r['color_emoji']} <b>{html.escape(r['symbol'])}</b> — <b>{r['color_label']}</b> монета (балл {r['score']}/100)\n"
-            f"   {html.escape(r['rocket_text'])}\n"
-            f"   🛒 Покупка сейчас: <code>${fmt_price(r['buy_price'])}</code> (7д: <code>{r['ret_7d']:+.1f}%</code>)\n"
-            f"   🎯 Продавать на: <code>${fmt_price(r['sell_tp1'])}</code> / <code>${fmt_price(r['sell_tp2'])}</code>\n"
-            f"   🛑 Стоп: <code>${fmt_price(r['sl'])}</code> | 📈 RSI: <b>{r['rsi_1d']}</b> — {html.escape(r['rsi_note'])}\n"
-            f"   💡 Почему так: {html.escape(r['reasons'])}"
-        )
+    if not top_picks:
+        msg_lines.append(f"⚠️ Монет с RSI в диапазоне <code>{RSI_MIN:g}..{RSI_MAX:g}</code> сейчас нет.")
+    else:
+        for i, r in enumerate(top_picks, 1):
+            msg_lines.append(
+                f"{i}. {r['color_emoji']} <b>{html.escape(r['symbol'])}</b> — <b>{r['color_label']}</b> монета (балл {r['score']}/100)\n"
+                f"   {html.escape(r['rocket_text'])}\n"
+                f"   🛒 Покупка сейчас: <code>${fmt_price(r['buy_price'])}</code> (7д: <code>{r['ret_7d']:+.1f}%</code>)\n"
+                f"   🎯 Продавать на: <code>${fmt_price(r['sell_tp1'])}</code> / <code>${fmt_price(r['sell_tp2'])}</code>\n"
+                f"   🛑 Стоп: <code>${fmt_price(r['sl'])}</code> | 📈 RSI: <b>{r['rsi_1d']}</b> — {html.escape(r['rsi_note'])}\n"
+                f"   💡 Почему так: {html.escape(r['reasons'])}"
+            )
     send_telegram_chunks("\n\n".join(msg_lines))
 
 
