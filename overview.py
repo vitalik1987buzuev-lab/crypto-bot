@@ -1,10 +1,14 @@
+from __future__ import annotations
+
 import html
 import json
 import logging
 import os
+import urllib.error
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
-import requests
+from typing import Any
 
 logging.basicConfig(
     level=logging.INFO,
@@ -28,7 +32,7 @@ SEND_OVERVIEW_TELEGRAM = os.environ.get("SEND_OVERVIEW_TELEGRAM", "true").strip(
 }
 
 
-def load_json(path: Path):
+def load_json(path: Path) -> Any:
     if not path.exists():
         return None
     try:
@@ -38,18 +42,18 @@ def load_json(path: Path):
         return None
 
 
-def parse_utc(ts: str | None) -> datetime | None:
-    if not ts:
+def parse_utc(ts: Any) -> datetime | None:
+    if not ts or not isinstance(ts, str):
         return None
     try:
-        cleaned = ts.replace(" UTC", "").replace("Z", "+00:00")
+        cleaned = ts.strip().replace(" UTC", "").replace("Z", "+00:00")
         dt = datetime.fromisoformat(cleaned)
         return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
     except ValueError:
         return None
 
 
-def freshness_badge(ts: str | None, now: datetime, max_age_min: int = 240) -> str:
+def freshness_badge(ts: Any, now: datetime, max_age_min: int = 240) -> str:
     dt = parse_utc(ts)
     if not dt:
         return "🔴 нет времени"
@@ -59,52 +63,119 @@ def freshness_badge(ts: str | None, now: datetime, max_age_min: int = 240) -> st
     return f"🟡 устарело ({age_min}м)"
 
 
-def extract_btc(latest: dict) -> tuple[str, float | None, float | None]:
+def to_float(val: Any) -> float | None:
+    if val is None or isinstance(val, bool):
+        return None
+    if isinstance(val, (int, float)):
+        return float(val)
+    if isinstance(val, str):
+        cleaned = val.replace("$", "").replace(",", "").strip()
+        try:
+            return float(cleaned)
+        except ValueError:
+            return None
+    return None
+
+
+def fmt_price(val: float | None) -> str:
+    if val is None:
+        return "—"
+    if val >= 1000:
+        return f"${val:,.2f}"
+    if val >= 1:
+        return f"${val:.2f}"
+    if val >= 0.01:
+        return f"${val:.4f}"
+    return f"${val:.8f}".rstrip("0").rstrip(".")
+
+
+def extract_btc(latest: dict[str, Any]) -> tuple[str, float | None, float | None, str | None]:
     btc = latest.get("btc") or latest.get("market") or {}
     if not isinstance(btc, dict):
-        return "НЕИЗВЕСТНО", None, None
-    regime = btc.get("regime") or btc.get("status") or latest.get("regime") or "НЕИЗВЕСТНО"
-    price = btc.get("price") if btc.get("price") is not None else btc.get("btc_price")
-    chg = btc.get("change_7d") if btc.get("change_7d") is not None else btc.get("chg_7d")
-    return (
-        str(regime),
-        float(price) if isinstance(price, (int, float)) else None,
-        float(chg) if isinstance(chg, (int, float)) else None,
+        btc = {}
+
+    regime = (
+        btc.get("regime")
+        or btc.get("status")
+        or latest.get("btc_regime")
+        or latest.get("regime")
+        or "НЕИЗВЕСТНО"
     )
+    price = to_float(
+        btc.get("price")
+        if btc.get("price") is not None
+        else btc.get("btc_price") or latest.get("btc_price")
+    )
+    chg = to_float(
+        btc.get("change_7d")
+        if btc.get("change_7d") is not None
+        else btc.get("chg_7d") or latest.get("btc_change_7d")
+    )
+    ts = (
+        latest.get("generated_at")
+        or latest.get("updated_at")
+        or btc.get("updated_at")
+        or latest.get("timestamp")
+    )
+    return str(regime), price, chg, ts if isinstance(ts, str) else None
 
 
-def extract_items(latest: dict) -> list[dict]:
-    for key in ("items", "coins", "setups", "data", "results"):
+def extract_items(latest: dict[str, Any]) -> list[dict[str, Any]]:
+    for key in ("items", "coins", "setups", "candidates", "data", "results"):
         val = latest.get(key)
         if isinstance(val, list) and val:
             return [x for x in val if isinstance(x, dict)]
     return []
 
 
-def compute_rar(item: dict, btc_regime: str) -> tuple[float, str, str]:
-    base_score = float(item.get("score") or 0.0)
-    price = float(item.get("price") or item.get("entry") or 0.0)
-    sl = float(item.get("sl") or item.get("stop") or 0.0)
-    tp1 = float(item.get("tp1") or 0.0)
-    rsi = float(item.get("rsi") or 50.0)
-    forecast = str(item.get("forecast") or "").lower()
+def compute_rar_setup(item: dict[str, Any], btc_regime: str) -> dict[str, Any]:
+    symbol = str(item.get("symbol") or item.get("ticker") or item.get("coin") or "?").upper()
+    base_score = to_float(item.get("score") or item.get("rating")) or 0.0
+    price = to_float(item.get("price") or item.get("entry") or item.get("buy"))
+    sl = to_float(item.get("sl") or item.get("stop") or item.get("stop_loss"))
+    tp1 = to_float(item.get("tp1") or item.get("target1"))
+    tp2 = to_float(item.get("tp2") or item.get("target2"))
+    rsi = to_float(item.get("rsi"))
+    forecast = str(item.get("forecast") or item.get("outlook") or item.get("trend") or "—")
 
-    risk = price - sl
-    reward = tp1 - price
-    rr = (reward / risk) if (price > 0 and sl > 0 and tp1 > price and risk > 0) else 0.0
+    levels_ok = (
+        price is not None
+        and sl is not None
+        and tp1 is not None
+        and sl < price < tp1
+        and (tp2 is None or tp2 >= tp1)
+    )
 
-    rr_adj = 8.0 if rr >= 2.2 else (3.0 if rr >= 1.6 else -10.0)
-    rsi_adj = 5.0 if 45 <= rsi <= 64 else (-8.0 if rsi > 72 else 0.0)
+    if levels_ok and (price - sl) > 0:
+        rr = (tp1 - price) / (price - sl)
+        rr_str = f"{rr:.2f}R"
+    else:
+        rr = 0.0
+        rr_str = "—"
+
+    rr_adj = 8.0 if rr >= 2.2 else (3.0 if rr >= 1.6 else (-12.0 if not levels_ok else -6.0))
+    if rsi is None:
+        rsi_adj = 0.0
+    elif 45 <= rsi <= 64:
+        rsi_adj = 5.0
+    elif rsi > 72:
+        rsi_adj = -8.0
+    else:
+        rsi_adj = 0.0
 
     regime_upper = btc_regime.upper()
     is_risk_off = "РИСК-ОФФ" in regime_upper or "RISK-OFF" in regime_upper
     regime_adj = -12.0 if is_risk_off else 5.0
-    if "риск падения" in forecast:
+
+    forecast_l = forecast.lower()
+    if "риск падения" in forecast_l or "bear" in forecast_l or "down" in forecast_l:
         regime_adj -= 10.0
 
     rar = max(0.0, min(100.0, round(base_score * 0.65 + rr_adj + rsi_adj + regime_adj + 18.0, 1)))
 
-    if "риск падения" in forecast and rsi >= 58:
+    if not levels_ok:
+        status = "⚪ УРОВНИ"
+    elif ("риск падения" in forecast_l or "bear" in forecast_l) and (rsi or 0) >= 58:
         status = "🔴 РИСК"
     elif rar >= 68 and rr >= 1.8:
         status = "🟢 ТАКТИЧЕСКИЙ" if is_risk_off else "🟢 СИЛЬНЫЙ"
@@ -113,56 +184,126 @@ def compute_rar(item: dict, btc_regime: str) -> tuple[float, str, str]:
     else:
         status = "🔴 СЛАБО"
 
-    return rar, status, f"{rr:.2f}R"
+    return {
+        "symbol": symbol,
+        "rar_score": rar,
+        "rar_status": status,
+        "rr": rr_str,
+        "price": price,
+        "sl": sl,
+        "tp1": tp1,
+        "tp2": tp2,
+        "rsi": round(rsi, 1) if rsi is not None else None,
+        "forecast": forecast,
+        "levels_ok": levels_ok,
+    }
 
 
-def send_telegram_overview(md_text: str, run_url: str = "") -> None:
+def extract_scout_items(scout: Any) -> tuple[list[dict[str, Any]], str | None]:
+    if isinstance(scout, dict):
+        items = scout.get("items") or scout.get("candidates") or scout.get("coins") or []
+        ts = scout.get("generated_at") or scout.get("updated_at") or scout.get("timestamp")
+        return ([x for x in items if isinstance(x, dict)], ts if isinstance(ts, str) else None)
+    if isinstance(scout, list):
+        return ([x for x in scout if isinstance(x, dict)], None)
+    return [], None
+
+
+def post_telegram(token: str, chat_id: str, text: str) -> None:
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    payload = json.dumps(
+        {
+            "chat_id": chat_id,
+            "text": text,
+            "parse_mode": "HTML",
+            "disable_web_page_preview": True,
+        }
+    ).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            body = resp.read().decode("utf-8", errors="replace")
+            logging.info("Telegram отправлен в %s (HTTP %s): %s", chat_id, resp.status, body[:120])
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", errors="replace")
+        logging.error("Telegram HTTP %s для %s: %s", exc.code, chat_id, err_body[:400])
+    except Exception as exc:
+        logging.error("Ошибка отправки Telegram для %s: %s", chat_id, exc)
+
+
+def send_telegram_cards(
+    now_str: str,
+    btc_regime: str,
+    btc_price: float | None,
+    btc_chg: float | None,
+    fresh_line: str,
+    rows: list[dict[str, Any]],
+    scout_items: list[dict[str, Any]],
+    run_url: str,
+) -> None:
     if not SEND_OVERVIEW_TELEGRAM:
-        logging.info("SEND_OVERVIEW_TELEGRAM=false — отправка в Telegram пропущена.")
+        logging.info("SEND_OVERVIEW_TELEGRAM выключен.")
         return
     if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
         logging.error(
-            "Telegram не отправлен: token_set=%s, chat_id_set=%s",
+            "Telegram не отправлен: token=%s, chat_id=%s",
             bool(TELEGRAM_TOKEN),
             bool(TELEGRAM_CHAT_ID),
         )
         return
 
-    header = "🧭 <b>Сводная витрина крипто-бота</b>\n"
-    suffix = f'\n<a href="{html.escape(run_url)}">Открыть запуск в GitHub Actions</a>' if run_url else ""
-    plain = md_text.replace("**", "").replace("### ", "").replace("## ", "")
-    safe_body = html.escape(plain)
+    btc_str = f"<b>BTC:</b> {html.escape(btc_regime)}"
+    if btc_price is not None:
+        btc_str += f" ({fmt_price(btc_price)}"
+        if btc_chg is not None:
+            btc_str += f", {btc_chg:+.1f}% 7д"
+        btc_str += ")"
 
-    limit = 3700
-    chunks = [safe_body[i : i + limit] for i in range(0, len(safe_body), limit)] or [""]
+    lines = [
+        f"🧭 <b>Сводка крипто-бота</b> · <code>{html.escape(now_str)}</code>",
+        btc_str,
+        f"🕒 {html.escape(fresh_line)}",
+        "",
+    ]
 
-    url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
-    chat_ids = [cid.strip() for cid in TELEGRAM_CHAT_ID.split(",") if cid.strip()]
-
-    for cid in chat_ids:
-        for idx, chunk in enumerate(chunks):
-            text = (
-                (header if idx == 0 else "")
-                + f"<pre>{chunk}</pre>"
-                + (suffix if idx == len(chunks) - 1 else "")
+    if not rows:
+        lines.append("⚠️ <b>Сетапы не найдены:</b> проверьте ключи в <code>reports/latest.json</code>.")
+    else:
+        lines.append("⛏️ <b>GPU / PoW-сетапы (RAR + R:R):</b>")
+        for r in rows[:8]:
+            tp_part = fmt_price(r["tp1"])
+            if r["tp2"] is not None:
+                tp_part += f" / {fmt_price(r['tp2'])}"
+            rsi_part = f"{r['rsi']}" if r["rsi"] is not None else "—"
+            lines.append(
+                f"• {html.escape(r['rar_status'])} <b>{html.escape(r['symbol'])}</b> "
+                f"| RAR <b>{r['rar_score']:.1f}</b> | {html.escape(r['rr'])}\n"
+                f"  Вход {fmt_price(r['price'])} · Стоп {fmt_price(r['sl'])} · TP {tp_part} · RSI {rsi_part}"
             )
-            try:
-                resp = requests.post(
-                    url,
-                    json={
-                        "chat_id": cid,
-                        "text": text,
-                        "parse_mode": "HTML",
-                        "disable_web_page_preview": True,
-                    },
-                    timeout=20,
-                )
-                if not resp.ok:
-                    logging.error("Telegram API %s для %s: %s", resp.status_code, cid, resp.text[:400])
-                else:
-                    logging.info("Telegram отправлен в %s (часть %d/%d)", cid, idx + 1, len(chunks))
-            except requests.RequestException as exc:
-                logging.error("Ошибка сети Telegram для %s: %s", cid, exc)
+
+    lines.append("")
+    if not scout_items:
+        lines.append("🕵️ <b>Разведка (scout):</b> данных пока нет (<code>reports/scout_latest.json</code> пуст).")
+    else:
+        top_scout = ", ".join(
+            html.escape(str(s.get("symbol") or s.get("ticker") or "?")) for s in scout_items[:6]
+        )
+        lines.append(f"🕵️ <b>Разведка (scout):</b> {len(scout_items)} шт. ({top_scout})")
+
+    if run_url:
+        lines.append(f'\n<a href="{html.escape(run_url)}">Открыть запуск в GitHub Actions</a>')
+
+    message = "\n".join(lines)
+    if len(message) > 3950:
+        message = message[:3900] + "\n… <i>обрезано</i>"
+
+    for cid in [c.strip() for c in TELEGRAM_CHAT_ID.split(",") if c.strip()]:
+        post_telegram(TELEGRAM_TOKEN, cid, message)
 
 
 def main() -> None:
@@ -176,26 +317,31 @@ def main() -> None:
     latest_dict = latest if isinstance(latest, dict) else {}
     news_dict = news if isinstance(news, dict) else {}
 
-    btc_regime, btc_price, btc_chg = extract_btc(latest_dict)
-    latest_ts = latest_dict.get("generated_at")
-    news_ts = news_dict.get("generated_at")
-    scout_ts = scout.get("generated_at") if isinstance(scout, dict) else None
+    btc_regime, btc_price, btc_chg, latest_ts = extract_btc(latest_dict)
+    news_ts = news_dict.get("generated_at") or news_dict.get("updated_at")
+    scout_items, scout_ts = extract_scout_items(scout)
 
     raw_items = extract_items(latest_dict)
-    enriched = []
-    for item in raw_items:
-        rar, status, rr_str = compute_rar(item, btc_regime)
-        enriched.append({**item, "rar_score": rar, "rar_status": status, "rr": rr_str})
-    enriched.sort(key=lambda x: x["rar_score"], reverse=True)
+    rows = [compute_rar_setup(item, btc_regime) for item in raw_items]
+    rows.sort(key=lambda x: x["rar_score"], reverse=True)
 
-    lines = [
+    fresh_line = (
+        f"latest={freshness_badge(latest_ts, now)} | "
+        f"news={freshness_badge(news_ts, now)} | "
+        f"scout={freshness_badge(scout_ts, now)}"
+    )
+
+    btc_md = f"**BTC:** {btc_regime}"
+    if btc_price is not None:
+        btc_md += f" — {fmt_price(btc_price)}"
+        if btc_chg is not None:
+            btc_md += f" (`{btc_chg:+.1f}%` за 7д)"
+
+    md_lines = [
         f"## 🧭 Сводная витрина крипто-бота ({now_str})",
         "",
-        f"- **BTC:** {btc_regime}"
-        + (f" — `${btc_price:,.2f}`" if btc_price is not None else "")
-        + (f" (`{btc_chg:+.1f}%` за 7д)" if btc_chg is not None else ""),
-        f"- **Свежесть данных:** latest={freshness_badge(latest_ts, now)} | "
-        f"news={freshness_badge(news_ts, now)} | scout={freshness_badge(scout_ts, now)}",
+        f"- {btc_md}",
+        f"- **Свежесть данных:** {fresh_line}",
         "",
         "### ⛏️ GPU / PoW-сетапы (RAR-скоринг + R:R)",
         "",
@@ -203,71 +349,5 @@ def main() -> None:
         "| --- | --- | ---: | ---: | ---: | ---: | --- | ---: | --- |",
     ]
 
-    for row in enriched:
-        lines.append(
-            f"| {row['rar_status']} | **{row.get('symbol', '')}** | {row['rar_score']:.1f} | {row['rr']} "
-            f"| {row.get('price', row.get('entry', ''))} | {row.get('sl', row.get('stop', ''))} "
-            f"| {row.get('tp1', '')} / {row.get('tp2', '')} | {row.get('rsi', '')} | {row.get('forecast', '')} |"
-        )
-
-    scout_items = []
-    if isinstance(scout, dict):
-        scout_items = scout.get("items") or scout.get("candidates") or []
-    elif isinstance(scout, list):
-        scout_items = scout
-
-    lines.extend(["", "### 🕵️ Анонсы и разведка (BitExpmcc / scout)", ""])
-    if not scout_items:
-        lines.append("> ⚠️ Нет данных в `reports/scout_latest.json`.")
-    else:
-        lines.extend(
-            [
-                "| Статус | Тикер | Алгоритм | Балл | Примечания / риски |",
-                "| --- | --- | --- | ---: | --- |",
-            ]
-        )
-        for s in scout_items[:15]:
-            if isinstance(s, dict):
-                lines.append(
-                    f"| {s.get('status', '—')} | {s.get('symbol', '—')} | {s.get('algorithm', '—')} "
-                    f"| {s.get('score', '—')} | {s.get('notes', s.get('reasons', '—'))} |"
-                )
-
-    md_text = "\n".join(lines) + "\n"
-    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-    OUT_MD.write_text(md_text, encoding="utf-8")
-    OUT_JSON.write_text(
-        json.dumps(
-            {
-                "generated_at": now_str,
-                "btc_regime": btc_regime,
-                "items": enriched,
-                "scout_count": len(scout_items),
-            },
-            ensure_ascii=False,
-            indent=2,
-        ),
-        encoding="utf-8",
-    )
-
-    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
-    if summary_path:
-        with open(summary_path, "a", encoding="utf-8") as f:
-            f.write("\n" + md_text)
-
-    run_url = ""
-    if (
-        os.environ.get("GITHUB_SERVER_URL")
-        and os.environ.get("GITHUB_REPOSITORY")
-        and os.environ.get("GITHUB_RUN_ID")
-    ):
-        run_url = (
-            f"{os.environ['GITHUB_SERVER_URL']}/"
-            f"{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
-        )
-
-    send_telegram_overview(md_text, run_url=run_url)
-
-
-if __name__ == "__main__":
-    main()
+    for r in rows:
+        tp_md = fmt_price(r["tp1"]) + (f" /
