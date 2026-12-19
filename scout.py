@@ -66,7 +66,7 @@ STABLE_OR_TOKEN_BLACKLIST = {
 }
 
 session = requests.Session()
-session.headers.update({"User-Agent": "gh-mining-scout/2.0"})
+session.headers.update({"User-Agent": "gh-mining-scout/2.1"})
 
 
 def fmt_price(val: float | None) -> str:
@@ -154,12 +154,10 @@ def fetch_cmc_pow_only(limit: int = 250) -> tuple[int, list[dict[str, Any]]]:
             if not sym or sym in STABLE_OR_TOKEN_BLACKLIST:
                 continue
             tags = {str(t).lower() for t in (coin.get("tags") or [])}
-            # Строго отсеиваем токены/акции без PoW-тегов
             if not ({"mineable", "pow", "proof-of-work"} & tags):
                 continue
             platform = coin.get("platform")
             if isinstance(platform, dict) and platform.get("symbol"):
-                # Нативный PoW-блокчейн обычно не является ERC-20/SPL-токеном
                 continue
             quote = (coin.get("quote") or {}).get("USD") or {}
             out.append({
@@ -262,7 +260,12 @@ def send_telegram(text: str) -> None:
         try:
             resp = session.post(
                 url,
-                json={"chat_id": cid, "text": text[:3950], "parse_mode": "HTML", "disable_web_page_preview": True},
+                json={
+                    "chat_id": cid,
+                    "text": text[:3950],
+                    "parse_mode": "HTML",
+                    "disable_web_page_preview": True,
+                },
                 timeout=REQUEST_TIMEOUT,
             )
             resp.raise_for_status()
@@ -303,12 +306,18 @@ def main() -> None:
         },
         "items": final_items,
     }
-    (out_dir / "scout_latest.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    (out_dir / "scout_latest.json").write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
 
     md_lines = [
         f"## 🕵️ Агент 007 — разведка майнинга ({now_str})",
         "- **Фильтр:** только подтверждённые PoW-монеты (GPU / CPU / ASIC), токены и акции без PoW исключены.",
-        f"- **Счётчики:** minerstat={len(ms_items)} | cmc_pow={len(cmc_items)} (из {cmc_checked}) | cg_pow={len(cg_items)} | final={len(final_items)}",
+        (
+            f"- **Счётчики:** minerstat={len(ms_items)} | cmc_pow={len(cmc_items)} "
+            f"(из {cmc_checked}) | cg_pow={len(cg_items)} | final={len(final_items)}"
+        ),
         "",
     ]
     if not final_items:
@@ -324,17 +333,4 @@ def main() -> None:
                 f"| {fmt_price(r['price'])} | {fmt_money(r['volume_24h'])} | {r['score']} | {r['notes']} |"
             )
 
-    md_text = "\n".join(md_lines) + "\n"
-    (out_dir / "scout_latest.md").write_text(md_text, encoding="utf-8")
-
-    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
-    if summary_path:
-        with open(summary_path, "a", encoding="utf-8") as f:
-            f.write("\n" + md_text)
-
-    if final_items:
-        tg_lines = [f"🕵️ <b>PoW-разведка ({html.escape(now_str)})</b>"]
-        for r in final_items[:10]:
-            tg_lines.append(
-                f"• {html.escape(r['status'])} <b>{html.escape(r['symbol'])}</b> "
-                f"[{html.escape(r['hardware'])} / {html.escape(r['algorithm'])}] · {fmt_price
+    md_text
