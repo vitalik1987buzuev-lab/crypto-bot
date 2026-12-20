@@ -1,4 +1,4 @@
-# Crypto News Digest (2026-12-19 21:21 UTC)
+# Crypto News Digest (2026-12-20 00:27 UTC)
 
 | Tag | Impact | Source | Headline |
 |---|---:|---|---|
