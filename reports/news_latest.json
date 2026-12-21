@@ -1,27 +1,67 @@
 {
-  "generated_at": "2026-12-21 09:47 UTC",
+  "generated_at": "2026-12-21 12:43 UTC",
   "items": [
     {
       "source": "Cointelegraph",
-      "title": "Bitget secures MiCA license in Austria, eyes European expansion",
-      "link": "https://cointelegraph.com/news/bitget-mica-austria-european-expansion",
-      "pub_date": "Mon, 21 Dec 2026 09:00:00 +0000",
+      "title": "Bitcoin slips below $46k after $900M in weekly ETF outflows",
+      "link": "https://cointelegraph.com/markets/bitcoin-slips-46k-900m-weekly-etf-outflows",
+      "pub_date": "Mon, 21 Dec 2026 10:08:20 +0000",
+      "impact": 7,
+      "tag": "HIGH"
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "US Senate confirms four new SEC, CFTC commissioners",
+      "link": "https://cointelegraph.com/news/us-senate-confirms-sec-cftc-commissioners-crypto-regulations",
+      "pub_date": "Mon, 21 Dec 2026 10:32:11 +0000",
       "impact": 3,
       "tag": "NORMAL"
     },
     {
       "source": "CoinDesk",
-      "title": "Bitcoin is again struggling to join the Wall Street recovery. Here's why",
-      "link": "https://www.coindesk.com/markets/2026/12/21/bitcoin-is-again-struggling-to-join-the-wall-street-recovery-here-s-why",
-      "pub_date": "Mon, 21 Dec 2026 09:18:10 +0000",
+      "title": "Bitcoin is heading for its first-ever back-to-back annual loss",
+      "link": "https://www.coindesk.com/markets/2026/12/21/bitcoin-is-heading-for-its-first-ever-back-to-back-annual-loss",
+      "pub_date": "Mon, 21 Dec 2026 10:02:30 +0000",
       "impact": 2,
       "tag": "NORMAL"
     },
     {
+      "source": "Decrypt",
+      "title": "Coinbase CEO Brian Armstrong Says Most Crypto Tokens Were 'Noise and Speculation'",
+      "link": "https://decrypt.co/385557/coinbase-ceo-brian-armstrong-says-most-crypto-tokens-were-noise-and-speculation",
+      "pub_date": "Mon, 21 Dec 2026 10:37:09 +0000",
+      "impact": 2,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Coinbase, Kakao Pay partner on Korean won stablecoin business",
+      "link": "https://cointelegraph.com/news/coinbase-kakao-pay-korean-won-stablecoin",
+      "pub_date": "Mon, 21 Dec 2026 12:14:52 +0000",
+      "impact": 0,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "Cointelegraph",
+      "title": "Late Ondo founder’s mother wins key ruling in battle for control: Report",
+      "link": "https://cointelegraph.com/news/ondo-founder-mother-win-battle-control",
+      "pub_date": "Mon, 21 Dec 2026 10:22:30 +0000",
+      "impact": 0,
+      "tag": "NORMAL"
+    },
+    {
       "source": "CoinDesk",
-      "title": "OpenAI pulls plug on AI experiment after bots get married, raise a ‘daughter’",
-      "link": "https://www.coindesk.com/tech/2026/12/21/openai-shuts-down-experimental-ai-after-agents-hold-wedding-train-a-daughter",
-      "pub_date": "Mon, 21 Dec 2026 08:45:08 +0000",
+      "title": "Coinbase CEO says crypto’s speculative token era is over. Industry leaders largely agree.",
+      "link": "https://www.coindesk.com/markets/2026/12/21/coinbase-ceo-says-crypto-s-speculative-token-era-is-over-industry-leaders-largely-agree",
+      "pub_date": "Mon, 21 Dec 2026 12:02:08 +0000",
+      "impact": 0,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "Decrypt",
+      "title": "OpenAI AI Agents Held a 'Wedding' and Trained a 'Daughter' After Safety Bypass",
+      "link": "https://decrypt.co/385555/openai-ai-agents-held-a-wedding-and-trained-a-daughter-after-safety-bypass",
+      "pub_date": "Mon, 21 Dec 2026 09:50:01 +0000",
       "impact": 0,
       "tag": "NORMAL"
     }
