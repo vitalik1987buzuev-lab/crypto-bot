@@ -1,75 +1,43 @@
 {
-  "generated_at": "2026-12-21 15:39 UTC",
+  "generated_at": "2026-12-21 18:33 UTC",
   "items": [
     {
-      "source": "CoinDesk",
-      "title": "Ethereum plans to suspend security penalty over quantum attack concerns",
-      "link": "https://www.coindesk.com/tech/2026/12/21/ethereum-plans-to-suspend-security-penalty-over-quantum-attack-concerns",
-      "pub_date": "Mon, 21 Dec 2026 12:49:28 +0000",
-      "impact": 2,
+      "source": "Cointelegraph",
+      "title": "TAC bridge suffers 3rd security breach of 2026 as token plunges 88%",
+      "link": "https://cointelegraph.com/news/tac-bridge-suffers-3rd-security-breach-2026-token-plunges",
+      "pub_date": "Mon, 21 Dec 2026 16:48:15 +0000",
+      "impact": 4,
       "tag": "RISK"
     },
     {
       "source": "Cointelegraph",
-      "title": "Hong Kong tells crypto brokers to halt withdrawals unless they meet safeguards",
-      "link": "https://cointelegraph.com/news/hong-kong-crypto-brokers-halt-withdrawals-safeguards",
-      "pub_date": "Mon, 21 Dec 2026 12:53:55 +0000",
-      "impact": 0,
-      "tag": "RISK"
-    },
-    {
-      "source": "CoinDesk",
-      "title": "Bitcoin developers propose new ways to protect BTC without retiring existing security",
-      "link": "https://www.coindesk.com/tech/2026/12/21/bitcoin-developers-propose-new-ways-to-protect-btc-without-retiring-existing-security",
-      "pub_date": "Mon, 21 Dec 2026 13:59:30 +0000",
+      "title": "Bitcoin falls toward $45K as Iran vows to break US naval blockade",
+      "link": "https://cointelegraph.com/news/bitcoin-falls-toward-45k-as-iran-vows-to-break-us-naval-blockade",
+      "pub_date": "Mon, 21 Dec 2026 17:42:56 +0000",
       "impact": 4,
       "tag": "NORMAL"
     },
     {
-      "source": "Decrypt",
-      "title": "Senate Confirms Bipartisan SEC and CFTC Commissioners in Overnight Vote",
-      "link": "https://decrypt.co/385559/senate-confirms-bipartisan-sec-and-cftc-commissioners-in-overnight-vote",
-      "pub_date": "Mon, 21 Dec 2026 12:48:18 +0000",
-      "impact": 3,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "Cointelegraph",
-      "title": "Strategy triples Bitcoin buying to 1,500 BTC as stock sales raise $630M",
-      "link": "https://cointelegraph.com/news/strategy-500-btc-buy-stock-sales-raise-630-million",
-      "pub_date": "Mon, 21 Dec 2026 13:28:07 +0000",
-      "impact": 2,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "Decrypt",
-      "title": "Tom Lee's Bitmine Hits 5% of Ethereum Supply With Latest ETH Purchase",
-      "link": "https://decrypt.co/385574/tom-lees-bitmine-hits-5-of-ethereum-supply-with-latest-eth-purchase",
-      "pub_date": "Mon, 21 Dec 2026 14:28:41 +0000",
-      "impact": 2,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "Decrypt",
-      "title": "Morning Minute: Are Satoshi’s Bitcoin Preparing to Move?",
-      "link": "https://decrypt.co/385562/morning-minute-are-satoshis-bitcoin-preparing-to-move",
-      "pub_date": "Mon, 21 Dec 2026 13:35:36 +0000",
-      "impact": 2,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "Decrypt",
-      "title": "'An Orange Dot for Christmas': Strategy Triples Weekly Bitcoin Buy With $68.3M Purchase",
-      "link": "https://decrypt.co/385569/an-orange-dot-for-christmas-strategy-triples-weekly-bitcoin-buy-with-68-3m-purchase",
-      "pub_date": "Mon, 21 Dec 2026 13:27:48 +0000",
+      "source": "CoinDesk",
+      "title": "Tom Lee says Bitmine is done buying ether after amassing 5% of its supply",
+      "link": "https://www.coindesk.com/business/2026/12/21/bitmine-s-eth-buying-spree-is-done-tom-lee-says-leaving-firm-with-usd11-billion-in-paper-loss",
+      "pub_date": "Mon, 21 Dec 2026 16:45:59 +0000",
       "impact": 2,
       "tag": "NORMAL"
     },
     {
       "source": "Cointelegraph",
-      "title": "Aptos community approves post-quantum signatures with 100% support",
-      "link": "https://cointelegraph.com/news/aptos-approves-post-quantum-signatures-100-support",
-      "pub_date": "Mon, 21 Dec 2026 13:51:00 +0000",
+      "title": "Bitmine reaches 5% of Ether supply despite $11B in paper losses",
+      "link": "https://cointelegraph.com/news/bitmine-reaches-5-ether-supply-despite-11b-paper-losses",
+      "pub_date": "Mon, 21 Dec 2026 18:26:41 +0000",
+      "impact": 0,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "Decrypt",
+      "title": "Decrypt’s Person of the Year 2026: Jensen Huang, the Man the AI Industry Can’t Afford to Lose",
+      "link": "https://decrypt.co/385280/decrypt-person-year-2026-nvidia-jensen-huang",
+      "pub_date": "Mon, 21 Dec 2026 17:01:03 +0000",
       "impact": 0,
       "tag": "NORMAL"
     }
