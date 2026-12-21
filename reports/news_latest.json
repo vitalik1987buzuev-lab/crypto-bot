@@ -1,20 +1,12 @@
 {
-  "generated_at": "2026-12-21 00:44 UTC",
+  "generated_at": "2026-12-21 03:45 UTC",
   "items": [
     {
-      "source": "CoinDesk",
-      "title": "U.S. Senate confirms SEC, CFTC nominees who will have say over crypto rules",
-      "link": "https://www.coindesk.com/policy/2026/12/20/u-s-senate-confirms-sec-cftc-nominees-who-will-have-say-over-crypto-rules",
-      "pub_date": "Sun, 20 Dec 2026 22:21:27 +0000",
-      "impact": 3,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "CoinDesk",
-      "title": "Adam Back tweet about Satoshi moving his bitcoin sparks Sunday speculations",
-      "link": "https://www.coindesk.com/markets/2026/12/20/adam-back-tweet-about-satoshi-moving-his-bitcoin-sparks-sunday-speculations",
-      "pub_date": "Mon, 21 Dec 2026 00:22:02 +0000",
-      "impact": 2,
+      "source": "Cointelegraph",
+      "title": "Microsoft CEO warns AI risks tipping the scales in favor of hackers",
+      "link": "https://cointelegraph.com/news/microsoft-ceo-warns-ai-risks-tipping-the-scales-in-favor-of-hackers",
+      "pub_date": "Mon, 21 Dec 2026 01:32:03 +0000",
+      "impact": 0,
       "tag": "NORMAL"
     }
   ]
