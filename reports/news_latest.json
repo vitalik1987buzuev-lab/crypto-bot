@@ -1,35 +1,27 @@
 {
-  "generated_at": "2026-12-21 07:00 UTC",
+  "generated_at": "2026-12-21 09:47 UTC",
   "items": [
     {
       "source": "Cointelegraph",
-      "title": "Michael Saylor sees ‘no case’ for forcing Bitcoin holders to migrate",
-      "link": "https://cointelegraph.com/news/michael-saylor-sees-no-case-for-forcing-bitcoin-holders-to-migrate",
-      "pub_date": "Mon, 21 Dec 2026 03:52:03 +0000",
+      "title": "Bitget secures MiCA license in Austria, eyes European expansion",
+      "link": "https://cointelegraph.com/news/bitget-mica-austria-european-expansion",
+      "pub_date": "Mon, 21 Dec 2026 09:00:00 +0000",
+      "impact": 3,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "CoinDesk",
+      "title": "Bitcoin is again struggling to join the Wall Street recovery. Here's why",
+      "link": "https://www.coindesk.com/markets/2026/12/21/bitcoin-is-again-struggling-to-join-the-wall-street-recovery-here-s-why",
+      "pub_date": "Mon, 21 Dec 2026 09:18:10 +0000",
       "impact": 2,
       "tag": "NORMAL"
     },
     {
       "source": "CoinDesk",
-      "title": "Dogecoin bridge loses $5 million after attacker mints 2 septillion fake DOGE",
-      "link": "https://www.coindesk.com/tech/2026/12/21/dogecoin-bridge-loses-usd5-million-after-attacker-mints-2-septillion-fake-doge",
-      "pub_date": "Mon, 21 Dec 2026 05:34:26 +0000",
-      "impact": 2,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "CoinDesk",
-      "title": "Bitcoin's exposure to future quantum attacks falls by 1.56 million BTC in a month",
-      "link": "https://www.coindesk.com/markets/2026/12/21/bitcoin-s-quantum-exposed-supply-falls-by-1-56-million-btc-in-a-month",
-      "pub_date": "Mon, 21 Dec 2026 05:16:41 +0000",
-      "impact": 2,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "CoinDesk",
-      "title": "Binance says Ukraine is a key market while hedging on 2027 local exchange plans",
-      "link": "https://www.coindesk.com/markets/2026/12/21/binance-says-ukraine-is-a-key-market-while-hedging-on-2027-local-exchange-plans",
-      "pub_date": "Mon, 21 Dec 2026 05:56:45 +0000",
+      "title": "OpenAI pulls plug on AI experiment after bots get married, raise a ‘daughter’",
+      "link": "https://www.coindesk.com/tech/2026/12/21/openai-shuts-down-experimental-ai-after-agents-hold-wedding-train-a-daughter",
+      "pub_date": "Mon, 21 Dec 2026 08:45:08 +0000",
       "impact": 0,
       "tag": "NORMAL"
     }
