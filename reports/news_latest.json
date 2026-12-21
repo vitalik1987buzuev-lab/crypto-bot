@@ -1,43 +1,51 @@
 {
-  "generated_at": "2026-12-21 18:33 UTC",
+  "generated_at": "2026-12-21 21:29 UTC",
   "items": [
     {
-      "source": "Cointelegraph",
-      "title": "TAC bridge suffers 3rd security breach of 2026 as token plunges 88%",
-      "link": "https://cointelegraph.com/news/tac-bridge-suffers-3rd-security-breach-2026-token-plunges",
-      "pub_date": "Mon, 21 Dec 2026 16:48:15 +0000",
-      "impact": 4,
-      "tag": "RISK"
-    },
-    {
-      "source": "Cointelegraph",
-      "title": "Bitcoin falls toward $45K as Iran vows to break US naval blockade",
-      "link": "https://cointelegraph.com/news/bitcoin-falls-toward-45k-as-iran-vows-to-break-us-naval-blockade",
-      "pub_date": "Mon, 21 Dec 2026 17:42:56 +0000",
-      "impact": 4,
+      "source": "CoinDesk",
+      "title": "SEC scraps 20-year old Wall Street stock trading rule, opening door to blockchain markets",
+      "link": "https://www.coindesk.com/business/2026/12/21/sec-scraps-20-year-old-wall-street-stock-trading-rule-opening-door-to-blockchain-markets",
+      "pub_date": "Mon, 21 Dec 2026 20:34:32 +0000",
+      "impact": 3,
       "tag": "NORMAL"
     },
     {
-      "source": "CoinDesk",
-      "title": "Tom Lee says Bitmine is done buying ether after amassing 5% of its supply",
-      "link": "https://www.coindesk.com/business/2026/12/21/bitmine-s-eth-buying-spree-is-done-tom-lee-says-leaving-firm-with-usd11-billion-in-paper-loss",
-      "pub_date": "Mon, 21 Dec 2026 16:45:59 +0000",
+      "source": "Cointelegraph",
+      "title": "BlackRock, VanEck funds rank highest in Solana token risk assessment",
+      "link": "https://cointelegraph.com/news/blackrock-vaneck-funds-rank-highest-solana-token-risk-assessment",
+      "pub_date": "Mon, 21 Dec 2026 19:25:26 +0000",
+      "impact": 2,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "Decrypt",
+      "title": "Top 10 Best-Performing Crypto Assets of 2026",
+      "link": "https://decrypt.co/385515/top-10-best-performing-crypto-assets-2026",
+      "pub_date": "Mon, 21 Dec 2026 19:01:03 +0000",
       "impact": 2,
       "tag": "NORMAL"
     },
     {
       "source": "Cointelegraph",
-      "title": "Bitmine reaches 5% of Ether supply despite $11B in paper losses",
-      "link": "https://cointelegraph.com/news/bitmine-reaches-5-ether-supply-despite-11b-paper-losses",
-      "pub_date": "Mon, 21 Dec 2026 18:26:41 +0000",
+      "title": "AI models cast doubt on agentic payments gaining traction in 2027",
+      "link": "https://cointelegraph.com/news/ai-models-cast-doubt-agentic-payments-traction-2027",
+      "pub_date": "Mon, 21 Dec 2026 21:00:29 +0000",
       "impact": 0,
       "tag": "NORMAL"
     },
     {
-      "source": "Decrypt",
-      "title": "Decrypt’s Person of the Year 2026: Jensen Huang, the Man the AI Industry Can’t Afford to Lose",
-      "link": "https://decrypt.co/385280/decrypt-person-year-2026-nvidia-jensen-huang",
-      "pub_date": "Mon, 21 Dec 2026 17:01:03 +0000",
+      "source": "Cointelegraph",
+      "title": "JPMorgan extends blockchain deposit services to Japanese lenders",
+      "link": "https://cointelegraph.com/news/jpmorgan-extends-blockchain-deposit-services-japanese-lenders",
+      "pub_date": "Mon, 21 Dec 2026 20:38:35 +0000",
+      "impact": 0,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "CoinDesk",
+      "title": "Prediction markets get first U.S. policy bill from Congress, and it's a death bet ban",
+      "link": "https://www.coindesk.com/policy/2026/12/21/prediction-markets-get-first-u-s-policy-bill-from-congress-and-it-s-a-death-bet-ban",
+      "pub_date": "Mon, 21 Dec 2026 20:52:58 +0000",
       "impact": 0,
       "tag": "NORMAL"
     }
