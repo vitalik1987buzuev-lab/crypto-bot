@@ -1,9 +1,10 @@
-# Crypto News Digest (2026-12-22 18:35 UTC)
+# Crypto News Digest (2026-12-22 21:25 UTC)
 
 | Tag | Impact | Source | Headline |
 |---|---:|---|---|
-| `HIGH` | 7 | Cointelegraph | [Bitcoin holds near $45K as chip stocks fall, investors await US inflation data](https://translate.yandex.ru/translate?url=https%3A%2F%2Fcointelegraph.com%2Fnews%2Fbitcoin-holds-45k-chip-stocks-fall-investors-us-inflation-data&lang=en-ru) |
-| `NORMAL` | 0 | CoinDesk | [CFTC sues California over Kalshi legal action, adding to slate of states it's fighting](https://translate.yandex.ru/translate?url=https%3A%2F%2Fwww.coindesk.com%2Fpolicy%2F2026%2F12%2F22%2Fcftc-sues-california-over-kalshi-legal-action-adding-to-slate-of-states-it-s-fighting&lang=en-ru) |
-| `NORMAL` | 0 | CoinDesk | [Circle bets on booming crypto-style trading of stocks, oil with $300 million Variational deal](https://translate.yandex.ru/translate?url=https%3A%2F%2Fwww.coindesk.com%2Fbusiness%2F2026%2F12%2F22%2Fcircle-bets-on-booming-crypto-style-trading-of-stocks-oil-with-usd300-million-variational-deal&lang=en-ru) |
-| `NORMAL` | 0 | Decrypt | [Decrypt’s Emerging Tech Trend of the Year 2026: Agentic AI](https://translate.yandex.ru/translate?url=https%3A%2F%2Fdecrypt.co%2F385281%2Fdecrypt-emerging-tech-trend-2026-agentic-ai&lang=en-ru) |
-| `NORMAL` | 0 | Decrypt | [Swedish Prosecutors Target 'VPN-Friendly' Crypto Casino Rainbet](https://translate.yandex.ru/translate?url=https%3A%2F%2Fdecrypt.co%2F385607%2Fswedish-prosecutors-target-vpn-friendly-crypto-casino-rainbet&lang=en-ru) |
+| `HIGH` | 7 | Cointelegraph | [Bitcoin holds near $45K as chip stocks fall, investors await US inflation data](https://translate.yandex.ru/translate?url=https%3A%2F%2Fcointelegraph.com%2Fmarkets%2Fbitcoin-holds-45k-chip-stocks-fall-investors-us-inflation-data&lang=en-ru) |
+| `NORMAL` | 2 | Cointelegraph | [VanEck joins race for stablecoin reserves ahead of GENIUS Act rollout](https://translate.yandex.ru/translate?url=https%3A%2F%2Fcointelegraph.com%2Fnews%2Fvaneck-tokenized-money-market-fund-stablecoin-genius-act&lang=en-ru) |
+| `NORMAL` | 2 | Decrypt | [Five of the Best-Performing Crypto Stocks of 2026](https://translate.yandex.ru/translate?url=https%3A%2F%2Fdecrypt.co%2F385506%2Ffive-best-performing-crypto-stocks-2026&lang=en-ru) |
+| `NORMAL` | 0 | Cointelegraph | [Gemini expands prediction market business as crypto trading slows](https://translate.yandex.ru/translate?url=https%3A%2F%2Fcointelegraph.com%2Fnews%2Fgemini-expands-prediction-market-business-crypto-trading-slows&lang=en-ru) |
+| `NORMAL` | 0 | Cointelegraph | [Nomura’s crypto trading freeze sends staff to padel courts: Report](https://translate.yandex.ru/translate?url=https%3A%2F%2Fcointelegraph.com%2Fnews%2Fnomuras-crypto-trading-freeze-sends-staff-padel-courts-report&lang=en-ru) |
+| `NORMAL` | 0 | Cointelegraph | [CoinDesk sale talk surfaces 3 years after Bullish takeover](https://translate.yandex.ru/translate?url=https%3A%2F%2Fcointelegraph.com%2Fnews%2Fcoindesk-sale-talk-surfaces-3-years-after-bullish-takeover&lang=en-ru) |
