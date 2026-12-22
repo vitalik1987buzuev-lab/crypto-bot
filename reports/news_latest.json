@@ -1,35 +1,35 @@
 {
-  "generated_at": "2026-12-22 06:46 UTC",
+  "generated_at": "2026-12-22 09:40 UTC",
   "items": [
     {
+      "source": "CoinDesk",
+      "title": "U.S. seizes 48 domains tied to crypto-linked Ponzi scheme PO Wealth Sharing, Vantapeak",
+      "link": "https://www.coindesk.com/policy/2026/12/22/u-s-seizes-48-domains-tied-to-crypto-linked-ponzi-scheme-po-wealth-sharing-vantapeak",
+      "pub_date": "Tue, 22 Dec 2026 08:10:47 +0000",
+      "impact": 0,
+      "tag": "RISK"
+    },
+    {
       "source": "Cointelegraph",
-      "title": "BitGo wins $100M ruling against Galaxy Digital over failed merger",
-      "link": "https://cointelegraph.com/news/bitgo-wins-100m-ruling-against-galaxy-digital-over-failed-merger",
-      "pub_date": "Tue, 22 Dec 2026 03:36:21 +0000",
-      "impact": 3,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "CoinDesk",
-      "title": "Early Ethereum buyer turns $31,600 into $155 million, moves ETH after six years",
-      "link": "https://www.coindesk.com/markets/2026/12/22/early-ethereum-buyer-turns-usd31-600-into-usd155-million-moves-eth-after-six-years",
-      "pub_date": "Tue, 22 Dec 2026 05:28:05 +0000",
+      "title": "Ether ETFs notch 3-day inflow streak as Bitcoin outflows resume",
+      "link": "https://cointelegraph.com/markets/ether-etf-three-day-inflow-bitcoin-outflows",
+      "pub_date": "Tue, 22 Dec 2026 09:27:56 +0000",
       "impact": 2,
       "tag": "NORMAL"
     },
     {
       "source": "CoinDesk",
-      "title": "Bitcoin stalls near $45,500 as Asian chip stocks slide on new China curbs",
-      "link": "https://www.coindesk.com/markets/2026/12/22/bitcoin-stalls-near-usd45-500-as-asian-chip-stocks-slide-on-new-china-curbs",
-      "pub_date": "Tue, 22 Dec 2026 05:21:53 +0000",
+      "title": "Korea's Bitmax rode the bitcoin buying boom. Now its stock jumps 30% as it plans to sell all BTC",
+      "link": "https://www.coindesk.com/markets/2026/12/22/korea-s-bitmax-rode-the-bitcoin-buying-boom-now-its-stock-jumps-30-as-it-plans-to-sell-all-btc",
+      "pub_date": "Tue, 22 Dec 2026 07:55:26 +0000",
       "impact": 2,
       "tag": "NORMAL"
     },
     {
-      "source": "CoinDesk",
-      "title": "Speculation is part of markets and is maturing, not dying, crypto execs tell Coinbase's Brian Armstrong",
-      "link": "https://www.coindesk.com/markets/2026/12/22/speculation-is-part-of-markets-and-is-maturing-not-dying-crypto-execs-tell-coinbase-s-brian-armstrong",
-      "pub_date": "Tue, 22 Dec 2026 06:27:57 +0000",
+      "source": "Cointelegraph",
+      "title": "Ondo founder’s mother plans to hire new CEO after court victory",
+      "link": "https://cointelegraph.com/news/ondo-founders-mother-seek-new-ceo-court-win",
+      "pub_date": "Tue, 22 Dec 2026 07:55:40 +0000",
       "impact": 0,
       "tag": "NORMAL"
     }
