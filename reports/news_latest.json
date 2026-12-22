@@ -1,67 +1,43 @@
 {
-  "generated_at": "2026-12-22 15:37 UTC",
+  "generated_at": "2026-12-22 18:35 UTC",
   "items": [
     {
-      "source": "Decrypt",
-      "title": "Galaxy Digital Must Pay BitGo $100M for Scrapping $1.2B Crypto Merger, Judge Rules",
-      "link": "https://decrypt.co/385602/galaxy-must-pay-bitgo-100m-for-scrapping-1-2b-crypto-merger-judge-rules",
-      "pub_date": "Tue, 22 Dec 2026 12:56:57 +0000",
-      "impact": 3,
-      "tag": "NORMAL"
-    },
-    {
       "source": "Cointelegraph",
-      "title": "Bitcoin’s quantum dilemma could split the network in two, Shaulov says",
-      "link": "https://cointelegraph.com/magazine/bitcoin-split-freezing-coins-risk-quantum-theft-shaulov",
-      "pub_date": "Tue, 22 Dec 2026 13:00:00 +0000",
-      "impact": 2,
-      "tag": "NORMAL"
+      "title": "Bitcoin holds near $45K as chip stocks fall, investors await US inflation data",
+      "link": "https://cointelegraph.com/news/bitcoin-holds-45k-chip-stocks-fall-investors-us-inflation-data",
+      "pub_date": "Tue, 22 Dec 2026 17:15:35 +0000",
+      "impact": 7,
+      "tag": "HIGH"
     },
     {
       "source": "CoinDesk",
-      "title": "Live updates: Bitcoin steady near $45,000 as tech sector stumbles",
-      "link": "https://www.coindesk.com/tech/2026/12/22/live-updates-bitcoin-steady-near-usd45-000-as-tech-sector-stumbles",
-      "pub_date": "Tue, 22 Dec 2026 12:58:36 +0000",
-      "impact": 2,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "Decrypt",
-      "title": "'Leverage Has Not Left the Market' as Bitcoin Holds Near $45K",
-      "link": "https://decrypt.co/385608/leverage-has-not-left-the-market-as-bitcoin-holds-near-45k",
-      "pub_date": "Tue, 22 Dec 2026 15:18:13 +0000",
-      "impact": 2,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "Decrypt",
-      "title": "Morning Minute: Tom Lee’s Bitmine Hits 5% of Ethereum—Now What?",
-      "link": "https://decrypt.co/385603/morning-minute-tom-lees-bitmine-hits-5-of-ethereum-now-what",
-      "pub_date": "Tue, 22 Dec 2026 13:06:49 +0000",
-      "impact": 2,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "Cointelegraph",
-      "title": "USDC issuer Circle commits $300M to Arc derivatives deal with Variational",
-      "link": "https://cointelegraph.com/news/circle-300-million-variational-arc-derivatives-deal",
-      "pub_date": "Tue, 22 Dec 2026 14:04:58 +0000",
-      "impact": 0,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "Cointelegraph",
-      "title": "Stacks moves up post-quantum upgrade target to Q1 2027",
-      "link": "https://cointelegraph.com/news/stacks-quantum-resistant-bitcoin-transactions-q1-2027",
-      "pub_date": "Tue, 22 Dec 2026 13:32:19 +0000",
+      "title": "CFTC sues California over Kalshi legal action, adding to slate of states it's fighting",
+      "link": "https://www.coindesk.com/policy/2026/12/22/cftc-sues-california-over-kalshi-legal-action-adding-to-slate-of-states-it-s-fighting",
+      "pub_date": "Tue, 22 Dec 2026 16:39:20 +0000",
       "impact": 0,
       "tag": "NORMAL"
     },
     {
       "source": "CoinDesk",
-      "title": "Kraken parent names Abra, Virgo as first firms to raise capital through tokenization platform",
-      "link": "https://www.coindesk.com/tokenization/2026/12/22/kraken-parent-names-abra-virgo-as-first-firms-to-raise-capital-through-tokenization-platform",
-      "pub_date": "Tue, 22 Dec 2026 13:42:49 +0000",
+      "title": "Circle bets on booming crypto-style trading of stocks, oil with $300 million Variational deal",
+      "link": "https://www.coindesk.com/business/2026/12/22/circle-bets-on-booming-crypto-style-trading-of-stocks-oil-with-usd300-million-variational-deal",
+      "pub_date": "Tue, 22 Dec 2026 16:28:39 +0000",
+      "impact": 0,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "Decrypt",
+      "title": "Decrypt’s Emerging Tech Trend of the Year 2026: Agentic AI",
+      "link": "https://decrypt.co/385281/decrypt-emerging-tech-trend-2026-agentic-ai",
+      "pub_date": "Tue, 22 Dec 2026 17:01:03 +0000",
+      "impact": 0,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "Decrypt",
+      "title": "Swedish Prosecutors Target 'VPN-Friendly' Crypto Casino Rainbet",
+      "link": "https://decrypt.co/385607/swedish-prosecutors-target-vpn-friendly-crypto-casino-rainbet",
+      "pub_date": "Tue, 22 Dec 2026 16:01:02 +0000",
       "impact": 0,
       "tag": "NORMAL"
     }
