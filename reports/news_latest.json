@@ -1,37 +1,4 @@
 {
-  "generated_at": "2026-12-22 00:37 UTC",
-  "items": [
-    {
-      "source": "Cointelegraph",
-      "title": "Bitcoin wallet provider Casa warns of phishing after customer data breach",
-      "link": "https://cointelegraph.com/news/bitcoin-wallet-provider-casa-warns-of-phishing-after-customer-data-breach",
-      "pub_date": "Tue, 22 Dec 2026 00:25:54 +0000",
-      "impact": 6,
-      "tag": "RISK"
-    },
-    {
-      "source": "Cointelegraph",
-      "title": "Bangladesh banks begin restoring online services after cyberattack fears",
-      "link": "https://cointelegraph.com/news/bangladesh-banks-begin-restoring-online-services-after-cyberattack-fears",
-      "pub_date": "Mon, 21 Dec 2026 23:56:36 +0000",
-      "impact": 0,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "Cointelegraph",
-      "title": "Bank cyber incidents double in Europe as ECB flags AI, crypto risks",
-      "link": "https://cointelegraph.com/news/bank-cyber-incidents-double-europe-ecb-flags-ai-crypto-risks",
-      "pub_date": "Mon, 21 Dec 2026 23:08:15 +0000",
-      "impact": 0,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "Cointelegraph",
-      "title": "US Congress passes bill to ban prediction market bets on war, death",
-      "link": "https://cointelegraph.com/news/us-congress-passes-bill-to-ban-prediction-market-bets-war-death",
-      "pub_date": "Mon, 21 Dec 2026 21:40:33 +0000",
-      "impact": 0,
-      "tag": "NORMAL"
-    }
-  ]
+  "generated_at": "2026-12-22 03:40 UTC",
+  "items": []
 }
