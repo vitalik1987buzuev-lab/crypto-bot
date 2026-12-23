@@ -1,12 +1,36 @@
 {
-  "generated_at": "2026-12-23 03:40 UTC",
+  "generated_at": "2026-12-23 06:46 UTC",
   "items": [
     {
       "source": "Cointelegraph",
-      "title": "US lawmakers urge crypto, banks to go post-quantum in ‘no-fail mission’",
-      "link": "https://cointelegraph.com/news/us-lawmakers-urge-crypto-banks-to-go-post-quantum-in-no-fail-mission",
-      "pub_date": "Wed, 23 Dec 2026 00:55:18 +0000",
-      "impact": 0,
+      "title": "Governments take services offline as AI hackers threaten Christmas",
+      "link": "https://cointelegraph.com/news/governments-take-services-offline-as-ai-hackers-threaten-christmas",
+      "pub_date": "Wed, 23 Dec 2026 04:07:23 +0000",
+      "impact": 4,
+      "tag": "RISK"
+    },
+    {
+      "source": "CoinDesk",
+      "title": "Inside Claude's review of bitcoin's quantum defenses and the gaps it found",
+      "link": "https://www.coindesk.com/tech/2026/12/23/anthropic-s-claude-flags-gaps-in-bitcoin-s-plan-to-guard-against-quantum-computers",
+      "pub_date": "Wed, 23 Dec 2026 06:43:02 +0000",
+      "impact": 2,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "CoinDesk",
+      "title": "Ethereum's plan to survive quantum computers favors its biggest ETH stakers",
+      "link": "https://www.coindesk.com/tech/2026/12/23/ethereum-s-plan-to-survive-quantum-computers-favors-its-biggest-eth-stakers",
+      "pub_date": "Wed, 23 Dec 2026 06:02:31 +0000",
+      "impact": 2,
+      "tag": "NORMAL"
+    },
+    {
+      "source": "CoinDesk",
+      "title": "Zcash outperformed bitcoin in crypto's latest bounce. That's only half the story.",
+      "link": "https://www.coindesk.com/markets/2026/12/23/zcash-outperformed-bitcoin-in-crypto-s-latest-bounce-that-s-only-half-the-story",
+      "pub_date": "Wed, 23 Dec 2026 05:21:39 +0000",
+      "impact": 2,
       "tag": "NORMAL"
     }
   ]
