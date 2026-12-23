@@ -1,51 +1,19 @@
 {
-  "generated_at": "2026-12-22 21:25 UTC",
+  "generated_at": "2026-12-23 00:36 UTC",
   "items": [
     {
-      "source": "Cointelegraph",
-      "title": "Bitcoin holds near $45K as chip stocks fall, investors await US inflation data",
-      "link": "https://cointelegraph.com/markets/bitcoin-holds-45k-chip-stocks-fall-investors-us-inflation-data",
-      "pub_date": "Tue, 22 Dec 2026 17:15:35 +0000",
-      "impact": 7,
-      "tag": "HIGH"
-    },
-    {
-      "source": "Cointelegraph",
-      "title": "VanEck joins race for stablecoin reserves ahead of GENIUS Act rollout",
-      "link": "https://cointelegraph.com/news/vaneck-tokenized-money-market-fund-stablecoin-genius-act",
-      "pub_date": "Tue, 22 Dec 2026 19:09:44 +0000",
-      "impact": 2,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "Decrypt",
-      "title": "Five of the Best-Performing Crypto Stocks of 2026",
-      "link": "https://decrypt.co/385506/five-best-performing-crypto-stocks-2026",
-      "pub_date": "Tue, 22 Dec 2026 19:01:02 +0000",
+      "source": "CoinDesk",
+      "title": "Bitcoin jumps to $48,000 as Anthropic's Claude has good things to say on cryptography upgrades",
+      "link": "https://www.coindesk.com/markets/2026/12/22/bitcoin-jumps-to-usd48-000-as-anthropic-s-claude-has-good-things-to-say-on-cryptography-upgrades",
+      "pub_date": "Tue, 22 Dec 2026 22:04:29 +0000",
       "impact": 2,
       "tag": "NORMAL"
     },
     {
       "source": "Cointelegraph",
-      "title": "Gemini expands prediction market business as crypto trading slows",
-      "link": "https://cointelegraph.com/news/gemini-expands-prediction-market-business-crypto-trading-slows",
-      "pub_date": "Tue, 22 Dec 2026 20:29:20 +0000",
-      "impact": 0,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "Cointelegraph",
-      "title": "Nomura’s crypto trading freeze sends staff to padel courts: Report",
-      "link": "https://cointelegraph.com/news/nomuras-crypto-trading-freeze-sends-staff-padel-courts-report",
-      "pub_date": "Tue, 22 Dec 2026 19:45:13 +0000",
-      "impact": 0,
-      "tag": "NORMAL"
-    },
-    {
-      "source": "Cointelegraph",
-      "title": "CoinDesk sale talk surfaces 3 years after Bullish takeover",
-      "link": "https://cointelegraph.com/news/coindesk-sale-talk-surfaces-3-years-after-bullish-takeover",
-      "pub_date": "Tue, 22 Dec 2026 19:22:24 +0000",
+      "title": "Crypto exchange Paribu halts withdrawals after hot wallet incident",
+      "link": "https://cointelegraph.com/news/crypto-exchange-paribu-halts-withdrawals-after-hot-wallet-incident",
+      "pub_date": "Tue, 22 Dec 2026 23:02:28 +0000",
       "impact": 0,
       "tag": "NORMAL"
     }
