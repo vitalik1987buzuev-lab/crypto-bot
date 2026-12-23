@@ -1,19 +1,11 @@
 {
-  "generated_at": "2026-12-23 00:36 UTC",
+  "generated_at": "2026-12-23 03:40 UTC",
   "items": [
     {
-      "source": "CoinDesk",
-      "title": "Bitcoin jumps to $48,000 as Anthropic's Claude has good things to say on cryptography upgrades",
-      "link": "https://www.coindesk.com/markets/2026/12/22/bitcoin-jumps-to-usd48-000-as-anthropic-s-claude-has-good-things-to-say-on-cryptography-upgrades",
-      "pub_date": "Tue, 22 Dec 2026 22:04:29 +0000",
-      "impact": 2,
-      "tag": "NORMAL"
-    },
-    {
       "source": "Cointelegraph",
-      "title": "Crypto exchange Paribu halts withdrawals after hot wallet incident",
-      "link": "https://cointelegraph.com/news/crypto-exchange-paribu-halts-withdrawals-after-hot-wallet-incident",
-      "pub_date": "Tue, 22 Dec 2026 23:02:28 +0000",
+      "title": "US lawmakers urge crypto, banks to go post-quantum in ‘no-fail mission’",
+      "link": "https://cointelegraph.com/news/us-lawmakers-urge-crypto-banks-to-go-post-quantum-in-no-fail-mission",
+      "pub_date": "Wed, 23 Dec 2026 00:55:18 +0000",
       "impact": 0,
       "tag": "NORMAL"
     }
